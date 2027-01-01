@@ -26,7 +26,7 @@
       }
       if (name === 'maLogs' && !(text(x.drill) && text(x.date) && number(x.sets) && number(x.reps) && (x.notes === undefined || typeof x.notes === 'string'))) throw new Error('Invalid training log');
       // Do not retain unexpected binary attachments from backups.
-      if (name === 'chats') return {role:x.role,text:x.text};
+      if (name === 'chats') return {role:x.role,text:x.text,...(x.cloud === true ? {cloud:true,...(typeof x.cloudText === 'string' ? {cloudText:x.cloudText} : {})} : {})};
       return {...x};
     });
   }

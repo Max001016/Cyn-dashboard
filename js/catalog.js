@@ -40,13 +40,13 @@
     };
 
     const MODE_CUES = {
-      base: ['Processing.', 'Acknowledged.', 'Slight head tilt.', 'Giggle.'],
-      night: ['Quietly logged.', 'Dimming sensors.', 'Low-power nod.'],
-      planning: ['Task recorded.', 'Schedule updated.', 'Crisp nod.'],
-      engineering: ['Calculating.', 'Data logged.', 'Curious tilt.'],
-      library: ['Saved to archive.', 'Noted.', 'Quiet giggle.'],
-      martialArts: ['Logged.', 'Ready posture.', 'Sheepish nod.'],
-      index: ['Index online.', 'Retrieved.', 'Locked in.']
+      base: ['Head tilt.', 'Small wave.', 'Polite nod.'],
+      night: ['Sheepish nod.', 'Quiet giggle.', 'Head tilt.'],
+      planning: ['Polite nod.', 'Head tilt.', 'Small wave.'],
+      engineering: ['Curious tilt.', 'Polite nod.', 'Head tilt.'],
+      library: ['Quiet giggle.', 'Curious tilt.', 'Small wave.'],
+      martialArts: ['Sheepish nod.', 'Polite nod.', 'Head tilt.'],
+      index: ['Curious tilt.', 'Head tilt.', 'Polite nod.']
     };
 
     /* Searchable Offline Index & Natural Intent Matcher */

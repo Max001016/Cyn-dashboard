@@ -11,7 +11,7 @@ const save=v => localStorage.setItem('fake_models',JSON.stringify(v));
 export class Wllama {
   setCompat(){}
   async exit(){}
-  async loadModel(){ if (window.failLoad) throw new Error('not enough memory'); }
+  async loadModel(){ await new Promise(r=>setTimeout(r,window.slowLoad||0));if (window.failLoad) throw new Error('not enough memory'); }
   modelManager={
     getModels:async () => list().map(url => ({url,remove:async () => save(list().filter(u => u!==url))})),
     downloadModel:async (url,o) => {
@@ -25,7 +25,7 @@ export class Wllama {
   };
   async createChatCompletion({messages}) {
     window.lastMessages=messages;
-    return (async function*(){ for (const c of ['**Hello**',' from',' the model']) { await new Promise(r => setTimeout(r,20));yield {choices:[{delta:{content:c}}]}; } })();
+    return (async function*(){ for (const c of ['**Hello**',' from',' the model']) { await new Promise(r => setTimeout(r,window.generateDelay||20));yield {choices:[{delta:{content:c}}]}; } })();
   }
 }"""
 class Quiet(SimpleHTTPRequestHandler):
@@ -55,32 +55,68 @@ try:
     page.wait_for_function("document.getElementById('device-ai-progress').value>0")
     assert main.text_content()=='Stop';main.click();wait_status('Download stopped')
     assert main.text_content()=='Download' and "don't know" in ask('zzz qqq')
-    page.evaluate('window.slow=5');main.click();wait_status('Smart AI is saved')
+    page.evaluate('window.slow=5');main.click();wait_status('Light AI is saved')
     assert main.is_hidden() and page.locator('#device-ai-delete').is_visible()
+    assert page.locator('#device-ai-model').input_value()=='light'
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     # Chat uses the model, with related facts; commands and exact answers do not.
     ask('remember that my dog is Zorro')
-    assert ask('gift ideas for my dog')=='Hello from the model'
+    assert ask('gift ideas for my dog')=='Head tilt. Hello from the model'
     sent=page.evaluate('window.lastMessages');assert 'Zorro' in sent[0]['content'] and sent[-1]['content']=='gift ideas for my dog'
     page.evaluate('window.lastMessages=null')
     for text,want in [('2 + 3 * 4','14'),('add milk to tasks','milk'),('what time is it','It is'),('what is my dog','Zorro')]: assert want in ask(text),text
     assert page.evaluate('window.lastMessages')is None
-    # A failing Gemini request falls back to the model.
-    ctx.route('**/generativelanguage.googleapis.com/**',lambda r:r.fulfill(status=500,body='{}'))
-    page.evaluate("apiKey='fixture'");reply=ask('tell me a story');assert 'Hello from the model' in reply and 'HTTP 500' in reply
+    # Enabled local model has priority over a key. No Google request, including failures.
+    cloud=[]
+    ctx.route('**/generativelanguage.googleapis.com/**',lambda r:(cloud.append(r.request.url),r.fulfill(status=500,body='{}')))
+    page.evaluate("apiKey='fixture'");reply=ask('tell me a story')
+    assert 'Hello from the model' in reply and not cloud
+    assert 'flat, polite, childlike' in page.evaluate('window.lastMessages[0].content')
+    assert 'Cyn' in ask('who are you') and 'Jarvis' not in ask('what is your name')
     page.evaluate("apiKey=''")
+    # Turn Off unloads without deleting. Re-enable uses the same model.
+    page.get_by_role('button',name='Base',exact=True).click()
+    page.locator('#device-ai-toggle').click();wait_status('Off. Cached')
+    assert "don't know" in ask('zzz qqq') and page.evaluate("JSON.parse(localStorage.fake_models).length")==1
+    page.reload();assert 'Off. Cached' in status.text_content()
+    page.locator('#device-ai-toggle').click()
+    assert ask('zzz qqq')=='Head tilt. Hello from the model'
+    # Stop during a reply settles the send, never sends to Google and never saves a partial reply.
+    page.evaluate("window.generateDelay=1000;apiKey='fixture'")
+    page.locator('#chat-input').fill('a very slow story');page.locator('#chat-input').press('Enter')
+    page.wait_for_selector('.pending')
+    page.get_by_role('button',name='Base',exact=True).click()
+    page.locator('#device-ai-toggle').click()
+    page.wait_for_function('sending === false')
+    assert 'stopped on this device' in page.locator('.msg.ai').last.text_content()
+    assert not cloud and page.locator('.pending').count()==0
+    page.evaluate("window.generateDelay=0;apiKey=''")
+    page.locator('#device-ai-toggle').click()
     # Survives a reload; leaving normally is not treated as a crash.
     page.reload();assert 'is saved' in status.text_content()
     page.evaluate('window.failLoad=true');assert 'not enough memory' in ask('hello there friend')
-    page.evaluate('window.failLoad=false');assert ask('hello there friend')=='Hello from the model'
+    assert 'off' in status.text_content() and main.text_content()=='Try Again'
+    page.reload();assert 'interrupted' in status.text_content()
+    page.evaluate('window.failLoad=false');assert "don't know" in ask('zzz qqq')
+    main.click();assert ask('hello there friend')=='Head tilt. Hello from the model'
     # A page the browser killed mid-answer must not crash again on the next message.
-    page.evaluate("window.addEventListener('pagehide',()=>localStorage.setItem('jarvis_device_ai_busy','1'))")
-    page.reload();assert 'page closed' in status.text_content() and "don't know" in ask('zzz qqq')
-    main.click();assert ask('zzz qqq')=='Hello from the model'
+    page.evaluate("localStorage.setItem('jarvis_device_ai_busy','1')")
+    page.reload();assert 'interrupted' in status.text_content() and "don't know" in ask('zzz qqq')
+    main.click();assert ask('zzz qqq')=='Head tilt. Hello from the model'
+    # Cancellation while the model is allocating also settles safely.
+    base_button=page.get_by_role('button',name='Base',exact=True);base_button.click()
+    page.locator('#device-ai-toggle').click();page.locator('#device-ai-toggle').click()
+    page.evaluate('window.slowLoad=1000')
+    page.locator('#chat-input').fill('load cancellation fixture');page.locator('#chat-input').press('Enter')
+    page.wait_for_selector('.pending');base_button.click();page.locator('#device-ai-toggle').click()
+    page.wait_for_function('sending === false')
+    assert 'stopped on this device' in page.locator('.msg.ai').last.text_content()
+    assert not page.evaluate("DeviceAI.ready()")
+    page.evaluate('window.slowLoad=0');page.locator('#device-ai-toggle').click()
     # The browser can clear the file on its own.
     page.reload();page.evaluate("localStorage.removeItem('fake_models')")
     assert 'the saved AI is gone' in ask('hello there friend') and main.text_content()=='Download'
-    main.click();wait_status('is saved');page.locator('#device-ai-delete').click();wait_status('Downloads once')
+    main.click();wait_status('is saved');page.locator('#device-ai-delete').click();wait_status('Nothing downloaded')
     assert page.evaluate("localStorage.getItem('fake_models')")=='[]'
     assert not errors,errors
     print('PASS: on-device AI download, stop, failure, chat, crash guard, cleared storage and delete; 0 page errors')

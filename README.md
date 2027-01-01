@@ -86,8 +86,10 @@ files under the same names, bump the cache VERSION in sw.js.
 Base mode has an optional download from Hugging Face: LFM2 700M (Smart, 446 MB) or
 LFM2.5 350M (Light, 219 MB). After that, chat runs on the device with no key and
 nothing sent anywhere. Commands, math, timers, the clock and exact memory matches are
-still answered without it. With a Gemini key set, Gemini goes first and the on-device
-AI takes over when that fails. It is a small model: it gets facts wrong, and it cannot
+still answered without it. When enabled, on-device text chat takes priority over a
+saved Gemini key. A failed local-model answer is never silently sent to Google.
+While it is off or downloading, a saved Gemini key handles open chat; photos always
+need that key. It is a small model: it gets facts wrong, and it cannot
 see photos or change lists.
 
 If the browser closes the page mid-answer, the AI stays off at the next visit until
@@ -97,3 +99,51 @@ it in the one you use. The browser may clear it if storage runs low or the page 
 `python tests/device_ai_real.py webkit smart` downloads the real model and chats with
 the server off. The models use the LFM Open License v1.0, which limits commercial use
 by companies over $10M revenue.
+
+
+Light is the default for its smaller download/memory footprint; Smart is optional.
+The displayed model sizes exclude the separately disclosed 17 MB engine. Inference
+uses single-threaded CPU/WASM, not WebGPU, even on iOS versions with WebGPU support.
+Turn Off / Stop Reply unloads the worker without deleting the download. Delete also
+cleans partially downloaded models. Neither changes saved chats, lists or facts.
+
+Cyn's original action sentences and flat, polite, childlike/uncanny manner apply to
+built-in replies, the Gemini instruction, and the local model instruction. Numbers,
+titles and saved-item confirmations are never rewritten for style. Browser speech
+uses the selected installed system voice with adjusted pitch/rate (1.1 / 0.83);
+there are no actor recordings, no voice cloning and no promise of an identical voice.
+Historical conversations and the `jarvis_*` storage/export keys stay compatible.
+
+Models are downloaded directly from their pinned Liquid AI Hugging Face revisions.
+The included [LFM Open License v1.0](vendor/LFM-LICENSE.txt), sections 2 and 5,
+allows Max's personal, non-commercial dashboard use. Commercial use by a legal entity
+at/over the $10M annual revenue threshold needs a separate licence; do not assume this
+is an unrestricted open-source model licence. wllama is MIT-licensed; its licence is
+in vendor/wllama/LICENSE.
+
+Target: iPhone 14, reported iOS 27.2.1. No real iPhone was available. Desktop Chromium
+and Playwright WebKit cannot establish phone memory safety, battery drain, speed,
+microphone behavior or audible voice quality. Safari can evict downloads or kill tabs.
+
+
+### Cloud-history privacy boundary
+
+Only turns explicitly sent to/answered by Gemini are included in future Gemini
+requests (`cloud: true`). Built-in commands/confirmations, saved facts/list readouts,
+on-device conversation, offline fallback replies and untagged historical chats are
+excluded. Gemini can follow up on prior Gemini turns (including photo captions and
+answers, but never stored image bytes). It cannot follow up on built-in or local-model
+answers it did not see. A failed cloud request may retain its already-sent user
+message as context, never its local fallback answer. Adjacent remaining roles are
+merged into valid Gemini turns. Tags persist through reload and backup import/export;
+legacy transcripts remain visible locally but are not silently shared.
+
+Cloud replies retain their original model text separately from local action-tag
+confirmations: actual saved-list outcomes are displayed locally, not sent back in
+cloud context.
+
+
+Manual model checks are runtime/interaction proof, not an accuracy benchmark.
+Both small models can hallucinate factual claims and confuse names in long context.
+Use deterministic list/memory/math commands for exact saved information; verify
+open-ended factual answers independently.

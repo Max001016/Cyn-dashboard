@@ -126,7 +126,7 @@ function generateSmartReply(text) {
   const recalled=recallFromMemory(text);
   if (recalled) return recalled;
   if (/^(?:hi|hello|hey|sup|yo)$/.test(lower)) return `${cue} Online in ${MODE_TITLES[state.mode]}.`;
-  if (/who are you|your name/.test(lower)) return `${cue} I am your local Jarvis cybernetic dashboard.`;
+  if (/who are you|your name/.test(lower)) return `${cue} I am Cyn. Your little dashboard companion. I keep your lists close.`;
   const matches=findMatchingCapabilities(text);
   if (matches.length) return `${cue} Closest offline matches:\n`+matches.map(m => `${m.text} — ${m.nextAction}`).join('\n');
   return `${cue} I don't know that one offline. Say "remember that..." to save a fact, or ask about your lists, time, date, math or a timer.`;

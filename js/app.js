@@ -316,8 +316,8 @@
         if (!clean) return;
         const utter = new SpeechSynthesisUtterance(clean);
         if (selectedVoice) utter.voice = selectedVoice;
-        utter.pitch = 1.25;
-        utter.rate = 0.9;
+        utter.pitch = CynPersona.voice.pitch;
+        utter.rate = CynPersona.voice.rate;
         try { speechSynthesis.speak(utter); } catch (_) {}
       });
     }

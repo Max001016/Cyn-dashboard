@@ -4,10 +4,10 @@ let sending=false;
 function buildContents(chats,image) {
   const contents=[];
   // Bound requests without changing the saved chat history.
-  for (const message of chats.slice(-40)) {
+  for (const message of chats.filter(message => message.cloud === true).slice(-40)) {
     const role=message.role === 'ai' ? 'model' : 'user';
     if (!contents.length && role !== 'user') continue;
-    const parts=[{text:message.text}];
+    const parts=[{text:message.cloudText ?? message.text}];
     if (contents.at(-1)?.role === role) contents.at(-1).parts.push(...parts);
     else contents.push({role,parts});
   }
@@ -15,12 +15,16 @@ function buildContents(chats,image) {
   return contents;
 }
 async function askRealAI(text,image) {
+  // Only explicit Gemini turns can become cloud context. Untagged legacy, built-in
+  // and on-device turns stay local, including after reload or backup import.
+  const current=state.chats.at(-1);
+  if (current?.role === 'user') { current.cloud=true;saveState(); }
   const controller=new AbortController(),timeout=setTimeout(() => controller.abort(),30000);
   try {
     const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent?key=${encodeURIComponent(apiKey.trim())}`,{
       method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
       body:JSON.stringify({
-        systemInstruction:{parts:[{text:`You are a helpful, concise assistant in ${MODE_TITLES[state.mode]}. Give clear answers and practical next steps. If the user asks to add something to a list, append the appropriate action tag: [ADD_WATCHLIST: Title], [ADD_TASK: Task], or [ADD_MATERIAL: Material]. These actions only add entries; never use them to remove or replace saved items.`}]},
+        systemInstruction:{parts:[{text:`${CynPersona.instruction} You are in ${MODE_TITLES[state.mode]}. Give clear answers and practical next steps. If the user asks to add something to a list, append the appropriate action tag: [ADD_WATCHLIST: Title], [ADD_TASK: Task], or [ADD_MATERIAL: Material]. These actions only add entries; never use them to remove or replace saved items.`}]},
         contents:buildContents(state.chats,image)
       })
     });
@@ -28,21 +32,21 @@ async function askRealAI(text,image) {
     const data=await response.json();
     const answer=data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
     if (!answer) throw new Error('No text response returned');
-    return applyAiActionTags(answer);
+    return {text:applyAiActionTags(answer),cloud:true,cloudText:answer};
   } catch (err) {
     // Never feed hidden system instructions back through the local intent matcher.
     const offline=image ? 'I could not analyze this photo. Reattach it to try again when AI is available.' : await answerOffline(text);
-    return `${offline}\n(Answered offline: ${err.name === 'AbortError' ? 'AI request timed out' : err.message}.)`;
+    return {text:`${offline}\n(Answered offline: ${err.name === 'AbortError' ? 'AI request timed out' : err.message}.)`,cloud:false};
   } finally { clearTimeout(timeout); }
 }
 /* No internet needed: the on-device AI when it is saved, otherwise the built-in replies.
    Exact answers (clock, a full match in memory) never go through the model. */
 async function answerOffline(text) {
   if (!DeviceAI.ready()) return generateSmartReply(text);
-  const exact=clockReply(text) || recallFromMemory(text,1);
+  const exact=clockReply(text) || recallFromMemory(text,1) || (/^(?:hi|hello|hey|sup|yo|who are you|what(?:'s| is) your name)[.!?]*$/i.test(text.trim()) ? generateSmartReply(text) : null);
   if (exact) return exact;
   const facts=CynBrain.bestMatches(text,state.facts,0).map(fact => fact.text);
-  showPendingReply('Thinking...');
+  showPendingReply('Head tilt. Thinking on this device…');
   try { return await DeviceAI.ask(buildDeviceMessages(state.chats,facts,MODE_TITLES[state.mode]),showPendingReply); }
   catch (err) { return `${generateSmartReply(text)}\n(The on-device AI could not answer: ${err.message}.)`; }
 }
@@ -56,7 +60,7 @@ function showPendingReply(text) {
     pending.setAttribute('aria-hidden','true'); // read out once, when finished
     box.appendChild(pending);
   }
-  pending.textContent=text;
+  pending.textContent=CynPersona.reply(text);
   box.scrollTop=box.scrollHeight;
 }
 /* Interpret additive tags only after a successful AI response, never an offline reply.
@@ -76,8 +80,10 @@ function applyAiActionTags(answer) {
   }).trim();
   return [clean,...added].filter(Boolean).join('\n') || 'No text response returned.';
 }
-function appendReply(text) {
-  state.chats.push({role:'ai',text});
+function appendReply(reply) {
+  const cloud=typeof reply === 'object' && reply.cloud === true;
+  const text=CynPersona.reply(typeof reply === 'string' ? reply : reply.text);
+  state.chats.push({role:'ai',text,...(cloud ? {cloud:true,cloudText:reply.cloudText} : {})});
   saveState();renderChats();speakText(text);
 }
 async function sendMessage() {
@@ -88,7 +94,9 @@ async function sendMessage() {
     autoDetectMode(text);
     state.chats.push({role:'user',text});input.value='';saveState();renderChats();
     const local=handleLocalCommand(text);
-    appendReply(local || (apiKey ? recallFromMemory(text,1) || await askRealAI(text) : await answerOffline(text)));
+    // The local model takes priority over the optional cloud key. Never silently
+    // send a failed local-model prompt to Google.
+    appendReply(local || (DeviceAI.ready() ? await answerOffline(text) : apiKey ? clockReply(text) || recallFromMemory(text,1) || await askRealAI(text) : await answerOffline(text)));
   } finally { sending=false; }
 }
 async function handlePhoto(event) {

@@ -4,7 +4,7 @@
 const PREFIX = 'cyn-dashboard-';
 const VERSION = 'v3';
 const CACHE = PREFIX + VERSION;
-const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/device-ai.js', 'js/ai.js', 'js/app.js', 'js/mascot.js', 'js/boot.js'];
+const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/persona.js', 'js/device-ai.js', 'js/ai.js', 'js/app.js', 'js/mascot.js', 'js/boot.js'];
 const NETWORK_WAIT_MS = 4000;
 
 self.addEventListener('install', (event) => {

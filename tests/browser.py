@@ -32,6 +32,8 @@ try:
     def check(text,contains):
       reply=ask(text);assert contains.lower() in reply.lower(),(text,reply,contains)
       return reply
+    check('who are you','Cyn')
+    assert 'Jarvis' not in page.locator('.msg.ai').last.text_content()
     check('add party hats to my tasks','party hats')
     assert state()['tasks']==['party hats'] and not state()['materials']
     check('show my tasks','party hats')
@@ -100,6 +102,7 @@ try:
     check('My favorite planet is Saturn','Stand-in')
     assert 'UNSPOKEN_PRIVATE_FACT_7D6' not in json.dumps(payloads[-1])
     assert 'Saved memory:' not in payloads[-1]['systemInstruction']['parts'][0]['text']
+    assert 'flat, polite, childlike' in payloads[-1]['systemInstruction']['parts'][0]['text']
     check('Which planet did I just name','Stand-in')
     contents=payloads[-1]['contents']
     assert any('My favorite planet is Saturn' in p.get('text','') for turn in contents for p in turn['parts'])
