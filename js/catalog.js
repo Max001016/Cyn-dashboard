@@ -40,13 +40,13 @@
     };
 
     const MODE_CUES = {
-      base: ['Head tilt.', 'Small wave.', 'Polite nod.'],
-      night: ['Sheepish nod.', 'Quiet giggle.', 'Head tilt.'],
-      planning: ['Polite nod.', 'Head tilt.', 'Small wave.'],
-      engineering: ['Curious tilt.', 'Polite nod.', 'Head tilt.'],
-      library: ['Quiet giggle.', 'Curious tilt.', 'Small wave.'],
-      martialArts: ['Sheepish nod.', 'Polite nod.', 'Head tilt.'],
-      index: ['Curious tilt.', 'Head tilt.', 'Polite nod.']
+      base: ['Head tilt.', 'Small wave.', 'Happy tail wag.'],
+      night: ['Slow blink.', 'Quiet giggle.', 'Soft purr.'],
+      planning: ['Happy tail wag.', 'Head tilt.', 'Small wave.'],
+      engineering: ['Curious tilt.', 'Excited wiggle.', 'Head tilt.'],
+      library: ['Quiet giggle.', 'Curious tilt.', 'Light sip.'],
+      martialArts: ['Excited wiggle.', 'Long stare.', 'Head tilt.'],
+      index: ['Curious tilt.', 'Head tilt.', 'Slow blink.']
     };
 
     /* Searchable Offline Index & Natural Intent Matcher */

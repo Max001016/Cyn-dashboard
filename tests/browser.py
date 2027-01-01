@@ -41,6 +41,7 @@ try:
     page.get_by_role('button',name='Next 2 Hours',exact=True).click()
     assert 'party hats' in page.locator('.msg.ai').last.text_content()
     assert page.evaluate("CynPersona.actions.some(a=>state.chats.at(-1).text.startsWith(a))")
+    assert page.evaluate("Object.values(MODE_CUES).flat().every(cue=>CynPersona.actions.includes(cue))")
     page.get_by_role('button',name='Copy Markdown',exact=True).click()
     assert page.locator('.msg.ai').last.text_content().split('. ',1)[1].startswith('Markdown checklist ready:')
     assert '- [ ] party hats' in page.locator('.msg.ai').last.text_content()
