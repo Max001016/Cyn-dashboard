@@ -1,4 +1,6 @@
 """A stand-in for the AI engine, so the browser tests download nothing."""
+# A small test machine has less free space than the biggest AI needs; nothing is really downloaded.
+ROOMY="navigator.storage.estimate=async()=>({quota:1e11,usage:0});"
 ENGINE="""
 export class LoggerWithoutDebug {}
 const list=() => JSON.parse(localStorage.getItem('fake_models')||'[]');
