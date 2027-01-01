@@ -413,6 +413,7 @@
     <img id="cyn-sprite" src="sprites/shime1_1.png" alt="Mascot" />
   </div>
 
+  <script src="brain.js"></script>
   <script>
     const SPRITE_BASE_PATH = 'sprites';
     const BG_BASE_PATH = ''; // Files sit at the repo root alongside index.html
@@ -590,7 +591,8 @@
       tasks: JSON.parse(localStorage.getItem('jarvis_tasks')) || [],
       materials: JSON.parse(localStorage.getItem('jarvis_materials')) || [],
       watchlist: JSON.parse(localStorage.getItem('jarvis_watchlist')) || [],
-      maLogs: JSON.parse(localStorage.getItem('jarvis_ma_logs')) || []
+      maLogs: JSON.parse(localStorage.getItem('jarvis_ma_logs')) || [],
+      facts: JSON.parse(localStorage.getItem('jarvis_facts')) || []
     };
 
     function applyTheme() {
@@ -622,12 +624,13 @@
     }
 
     function resetMemory() {
-      ['jarvis_chats', 'jarvis_tasks', 'jarvis_materials', 'jarvis_watchlist', 'jarvis_ma_logs'].forEach(k => localStorage.removeItem(k));
+      ['jarvis_chats', 'jarvis_tasks', 'jarvis_materials', 'jarvis_watchlist', 'jarvis_ma_logs', 'jarvis_facts'].forEach(k => localStorage.removeItem(k));
       state.chats = [];
       state.tasks = [];
       state.materials = [];
       state.watchlist = [];
       state.maLogs = [];
+      state.facts = [];
       initUI();
       alert('Saved memory cleared for clean testing.');
     }
@@ -643,6 +646,7 @@
       localStorage.setItem('jarvis_materials', JSON.stringify(state.materials));
       localStorage.setItem('jarvis_watchlist', JSON.stringify(state.watchlist));
       localStorage.setItem('jarvis_ma_logs', JSON.stringify(state.maLogs));
+      localStorage.setItem('jarvis_facts', JSON.stringify(state.facts));
     }
 
     function setMode(mode, btn) {
@@ -695,7 +699,11 @@
       }
     }
 
-    function inferTargetModeFromText(lower) {
+    function inferTargetModeFromText(fullText) {
+      // The list named at the end wins: "add party hats to my tasks" is a task, not a "part"
+      const destination = fullText.match(/\b(?:to|in|on|from)\s+(?:my\s+|the\s+)?(watch\s*list|library|libary|materials?|engineering|tasks?|task list|to[\s-]?do(?: list)?|planning|schedule|martial arts|training log|workout log)[.!?]*$/);
+      // A leading "show" is the command, not a TV show
+      const lower = destination ? destination[1] : fullText.replace(/^(?:(?:please|can you|hey|jarvis|cyn)[,\s]+)*show\b/, '');
       if (lower.includes('watchlist') || lower.includes('watch list') || lower.includes('library') || lower.includes('libary') || lower.includes('movie') || lower.includes('show') || lower.includes('book')) {
         return 'library';
       }
@@ -757,7 +765,8 @@
     }
 
     function handleListAndModePhrases(rawText) {
-      const text = rawText.trim();
+      // iPhone keyboards type curly apostrophes, and "whats" is common
+      const text = rawText.trim().replace(/[\u2018\u2019]/g, "'").replace(/\bwhats\b/gi, "what's");
       const lower = text.toLowerCase();
       const cue = getRandomCue(state.mode);
       const targetMode = inferTargetModeFromText(lower);
@@ -814,16 +823,66 @@
       return cleanReply || `${getRandomCue(state.mode)} Updated your list.`;
     }
 
+    /* Everything Cyn can look things up in, each with the words used to introduce it */
+    function memoryEntries() {
+      return [
+        ...state.facts.map(f => ({ text: f.text, say: `You told me: ${f.text}` })),
+        ...state.tasks.map(t => ({ text: t, say: `On your Planning tasks: ${t}` })),
+        ...state.materials.map(t => ({ text: t, say: `In your Engineering materials: ${t}` })),
+        ...state.watchlist.map(t => ({ text: t, say: `On your Library watchlist: ${t}` })),
+        ...state.maLogs.map(e => ({
+          text: `${e.drill} ${e.notes || ''}`,
+          say: `Training log, ${e.date}: ${e.drill} (${e.sets}×${e.reps})${e.notes ? ', ' + e.notes : ''}`
+        }))
+      ];
+    }
+
+    function recallFromMemory(question, minCoverage) {
+      const hits = CynBrain.bestMatches(question, memoryEntries(), minCoverage).slice(0, 3);
+      return hits.length ? `${getRandomCue(state.mode)} ${hits.map(h => h.say).join('. ')}.` : null;
+    }
+
+    function handleMemoryCommand(text) {
+      const cmd = CynBrain.parseMemoryCommand(text);
+      if (!cmd) return null;
+      const cue = getRandomCue(state.mode);
+
+      if (cmd.type === 'task') return applyListMutation('planning', cmd.text);
+      if (cmd.type === 'recall') return recallFromMemory(cmd.text) || `${cue} I don't have anything saved about that.`;
+      if (cmd.type === 'list') {
+        if (!state.facts.length) return `${cue} Nothing yet. Say "remember that..." and I will keep it on this device.`;
+        return `${cue} You told me: ${state.facts.map(f => f.text).join('. ')}.`;
+      }
+      if (cmd.type === 'remember') {
+        if (!state.facts.some(f => f.text.toLowerCase() === cmd.text.toLowerCase())) {
+          state.facts.unshift({ text: cmd.text, at: new Date().toISOString() });
+          saveState();
+        }
+        return `${cue} I will remember: ${cmd.text}.`;
+      }
+
+      const hits = CynBrain.bestMatches(cmd.text, state.facts, 1);
+      if (!hits.length) return `${cue} I don't have that saved, so there is nothing to forget.`;
+      if (hits.length > 1) return `${cue} That matches ${hits.length} things: ${hits.map(f => f.text).join('. ')}. Which one?`;
+      state.facts = state.facts.filter(f => f !== hits[0]);
+      saveState();
+      return `${cue} Forgotten: ${hits[0].text}.`;
+    }
+
     function generateSmartReply(text) {
       const lower = text.toLowerCase().trim();
       const cue = getRandomCue(state.mode);
       const now = new Date();
 
-      if (lower.includes('time')) {
+      const asksClock = /\bwhat time is it\b|\b(?:what's|whats|what is|tell me) the time\b|\bcurrent time\b|^time\??$/.test(lower.replace(/’/g, "'"));
+      const recalled = asksClock ? null : recallFromMemory(text);
+      if (recalled) return recalled;
+
+      if (asksClock) {
         const timeStr = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
         return `${cue} It is ${timeStr}.`;
       }
-      if (lower.includes('date') || lower.includes('what day')) {
+      if (/\bdate\b|\bwhat day\b/.test(lower)) {
         const dateStr = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
         return `${cue} Today is ${dateStr}.`;
       }
@@ -860,10 +919,10 @@
         return `${cue} Starting a 90 second rest timer.`;
       }
 
-      return `${cue} Offline mode active in ${MODE_TITLES[state.mode]}. Add an AI API key in Base Mode for open-ended answers, or ask for the time, date, math, lists, or a timer.`;
+      return `${cue} I don't know that one offline. Tell me "remember that..." and I will, or ask about your lists, the time, date, math, or a timer.`;
     }
 
-    async function askRealAI(text) {
+    async function askRealAI(text, originalText) {
       const cue = getRandomCue(state.mode);
       const cleanKey = apiKey.trim();
       const modelId = 'gemini-helium';
@@ -889,7 +948,7 @@
         const data = await res.json();
         return data.candidates?.[0]?.content?.parts?.[0]?.text || `${cue} No response returned.`;
       } catch (err) {
-        return `${cue} API error (${err.message}). Check your key or try offline mode.`;
+        return `${generateSmartReply(originalText)} (Answered offline. AI error: ${err.message})`;
       }
     }
 
@@ -915,13 +974,15 @@
       input.value = '';
       renderChats();
 
-      const localCommandReply = handleListAndModePhrases(text);
+      const localCommandReply = handleMemoryCommand(text) || handleListAndModePhrases(text)
+        || (apiKey ? recallFromMemory(text, 1) : null);
       let reply;
       if (localCommandReply) {
         reply = localCommandReply;
       } else if (apiKey) {
         const aiRaw = await askRealAI(
-          `${text}\n\n(If the user asks to save a movie, show, or book to watch/read later, include [ADD_WATCHLIST: Title] at the end of your reply.)`
+          `${text}\n\n(If the user asks to save a movie, show, or book to watch/read later, include [ADD_WATCHLIST: Title] at the end of your reply.)`,
+          text
         );
         reply = applyAiActionTags(aiRaw);
       } else {
@@ -1165,7 +1226,7 @@
       const reader = new FileReader();
       reader.onload = e => {
         const data = JSON.parse(e.target.result);
-        ['chats', 'tasks', 'materials', 'watchlist', 'maLogs'].forEach(k => {
+        ['chats', 'tasks', 'materials', 'watchlist', 'maLogs', 'facts'].forEach(k => {
           if (data[k]) state[k] = data[k];
         });
         saveState();
@@ -1472,6 +1533,17 @@
       renderTrainingLogs();
     }
     initUI();
+
+    /* Offline support: save the page and the images it uses on this device */
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js')
+        .then(() => navigator.serviceWorker.ready)
+        .then((reg) => {
+          const urls = [...Object.values(MODE_BACKGROUNDS), ...Object.values(ACTION_GROUPS).flat().map(resolveFramePath)];
+          reg.active.postMessage({ type: 'save-images', urls: [...new Set(urls)] });
+        })
+        .catch((err) => console.warn('Offline support unavailable:', err));
+    }
   </script>
 </body>
 </html>
