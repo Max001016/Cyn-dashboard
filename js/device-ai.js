@@ -143,7 +143,7 @@ const DeviceAI=typeof document === "undefined" ? null : (() => {
     if (progress !== undefined) bar.value=progress;
     el('device-ai-status').textContent=message || (paused
       ? `The previous ${MODELS[saved].label} AI session stopped or was interrupted. It is off for now. Try again, or delete it and download Light.`
-      : saved ? `${MODELS[saved].label} AI is saved on this device. ${enabled ? busy ? 'Thinking locally. Turn Off stops the reply.' : 'Enabled. The first answer loads it into memory.' : 'Off. Cached files stay until deleted.'}`
+      : saved ? `${MODELS[saved].label} AI is saved on this device. ${enabled ? busy ? 'Thinking locally. Turn Off stops the reply.' : engine ? 'Enabled. Ready for another on-device reply.' : 'Enabled. The first answer loads it into memory.' : 'Off. Cached files stay until deleted.'}`
       : 'Off. Nothing downloaded. Choose a size, then Download. Best on Wi-Fi.');
     el('reply-engine').textContent=ready() ? 'Open chat: on-device · Lists, facts, timers & math: built-in' : download ? 'Downloading · Open chat: optional Gemini or built-in' : 'On-device AI off · Open chat: optional Gemini or built-in';
   }
