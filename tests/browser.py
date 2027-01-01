@@ -12,8 +12,10 @@ url=f'http://127.0.0.1:{server.server_port}/'
 out=Path(os.environ.get('PROOF_DIR','/tmp/cyn-proof'));out.mkdir(exist_ok=True)
 try:
   with sync_playwright() as pw:
-    browser=pw.chromium.launch()
-    ctx=browser.new_context(viewport={'width':390,'height':844})
+    # Nothing may reach the real Google, even if a stand-in route is missed.
+    browser=pw.chromium.launch(args=['--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND'])
+    # A service worker can carry requests past ctx.route, so it gets its own context at the end.
+    ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block')
     page=ctx.new_page(); errors=[]; payloads=[];accept=True;dialogs=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     def dialog(d):
@@ -192,7 +194,10 @@ try:
     page.set_viewport_size({'width':1280,'height':800})
     page.screenshot(path=str(out/'after-desktop.png'))
     # Install the actual worker and reload offline, rather than just mocking fetch.
-    page.evaluate('navigator.serviceWorker.ready')
+    saved=ctx.storage_state();ctx.close()
+    ctx=browser.new_context(viewport={'width':390,'height':844},storage_state=saved)
+    page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',dialog)
+    page.goto(url);page.evaluate('navigator.serviceWorker.ready')
     page.reload();page.wait_for_timeout(300)
     assert page.evaluate('!!navigator.serviceWorker.controller')
     ctx.set_offline(True);page.reload();page.wait_for_timeout(300)

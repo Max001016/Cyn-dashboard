@@ -29,7 +29,7 @@ async function speak({id,text}) {
     });
     if (id !== latest) return;
     const audio=CynRobot.robot(Object.values(out)[0].data,RATE,{seed:1+ids.length*97});
-    postMessage({type:'audio',id,audio,rate:RATE},[audio.buffer]);
+    if (audio.length) postMessage({type:'audio',id,audio,rate:RATE},[audio.buffer]);
   }
   postMessage({type:'done',id});
 }

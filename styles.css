@@ -452,3 +452,9 @@ body[data-device="ipad"] .msg { font-size: 1.02rem; }
   body[data-device="computer"] #chat-box { height: calc(100dvh - 330px); }
   body[data-device="computer"] ul.clean-list { max-height: 38vh; }
 }
+
+/* Night: for a dark room. The picture behind everything fades, and nothing glows or shines. */
+body.night-mode { --accent: #c9a227; --text: #c9ced8; --muted: #b39a3c; --border: rgba(201, 162, 39, 0.28); --glow: rgba(201, 162, 39, 0.10); }
+body.night-mode #bg-media-stage { opacity: 0.10; }
+body.night-mode #cyn-sprite { filter: brightness(0.72); }
+body.night-mode :is(button.active, .device-tabs button[aria-pressed="true"], .msg.user) { background: #3a3115; color: #ecd9a0; border-color: #7d6a2c; }

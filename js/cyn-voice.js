@@ -23,7 +23,10 @@ const CynVoice=(() => {
   const paused=() => trouble > 1;
   const ready=() => saved && !paused() && !download;
 
+  const START_WAIT_MS=90000;
+  let startTimer=null;
   function shutDown() {
+    clearTimeout(startTimer);
     worker?.terminate();worker=null;loaded=false;CynData.setRaw(BUSY_KEY,'');
   }
   function failed(message) {
@@ -40,12 +43,13 @@ const CynVoice=(() => {
     const mine=worker;
     worker.onmessage=({data}) => {
       if (mine !== worker) return;
-      if (data.type === 'ready') { loaded=true;CynData.setRaw(BUSY_KEY,'');setTrouble(0);render(); }
+      if (data.type === 'ready') { clearTimeout(startTimer);loaded=true;CynData.setRaw(BUSY_KEY,'');setTrouble(0);render(); }
       else if (data.type === 'failed') failed(data.message);
       else if (data.id === talk && data.type === 'audio') play(data.audio,data.rate);
       else if (data.id === talk && data.type === 'done') { current=null;if (!playing.length) useSpeaker(false); }
     };
     worker.onerror=event => { event.preventDefault?.();if (mine === worker) failed(event.message || 'it could not start'); };
+    startTimer=setTimeout(() => { if (mine === worker) failed('it took too long to start'); },START_WAIT_MS);
     worker.postMessage({type:'load',files:FILES,cores:trouble ? 1 : Math.min(4,CynDevices.cores())});
   }
   /* Without this an iPhone on silent plays nothing. Given back after, so the mic and music work. */
@@ -60,7 +64,7 @@ const CynVoice=(() => {
     buffer.copyToChannel(samples,0);
     source.buffer=buffer;source.connect(audioCtx.destination);
     nextAt=Math.max(audioCtx.currentTime+0.04,nextAt);
-    source.start(nextAt);nextAt+=buffer.duration+0.05;
+    source.start(nextAt);nextAt+=buffer.duration+0.22;
     playing.push(source);
     source.onended=() => { playing=playing.filter(other => other !== source);if (!playing.length && !current) useSpeaker(false); };
   }
@@ -81,18 +85,18 @@ const CynVoice=(() => {
     if (await cache.match(FILES[name])) { progress(SIZES[name] || 0);return; }
     const response=await fetch(FILES[name],{signal});
     if (!response.ok || !response.body) throw new Error('a file did not arrive');
-    const reader=response.body.getReader();let got=0;
+    const reader=response.body.getReader();let got=0,problem=null;
     const counted=new ReadableStream({
       async pull(out) {
         const {done,value}=await reader.read();
-        if (done) { if (SIZES[name] && got !== SIZES[name]) out.error(new Error('the download was cut short'));else out.close();return; }
+        if (done) { if (SIZES[name] && got !== SIZES[name]) out.error(problem=new Error('the download was cut short'));else out.close();return; }
         got+=value.byteLength;progress(value.byteLength);out.enqueue(value);
       },
       cancel:reason => reader.cancel(reason)
     });
     const type=name === 'engine' || name === 'loader' ? 'text/javascript' : name === 'wasm' ? 'application/wasm' : response.headers.get('Content-Type') || 'application/octet-stream';
     try { await cache.put(FILES[name],new Response(counted,{headers:{'Content-Type':type}})); }
-    catch (err) { await cache.delete(FILES[name]);throw err; }
+    catch (err) { await cache.delete(FILES[name]);throw problem || err; }
   }
   async function start() {
     if (!window.isSecureContext || !window.caches || !window.Worker || !window.WebAssembly) { render('This browser cannot save her voice. Open the page in Safari or Chrome.');return; }

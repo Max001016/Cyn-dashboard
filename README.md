@@ -41,6 +41,9 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 - `js/timer.js`: deadline-based rest timer.
 - `js/app.js`: lists, mode controls, her speaking voice and rendering.
 - `js/voice.js`: the microphone.
+- `js/cyn-voice.js`: Cyn's own voice: the download button, playing it, and falling back to the device's voice.
+  `js/voice-worker.js` makes the sound, `js/say.js` turns text into sounds, `js/robot-voice.js` is the robot effect
+  (its settings are in one line at the top). `vendor/voice/` holds the engine, word list and credits.
 - `js/mascot.js`: original Cyn sprite movement and interaction.
   She climbs upright, falls, lands once, and now and then stops for her cup or a lie-down.
   Tap her for the cup, double-tap for the lie-down, drag to move her.

@@ -91,9 +91,10 @@ async function cacheFirst(request) {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  if (new URL(request.url).pathname.includes('/vendor/')) { event.respondWith(engineFirst(request)); return; }
-  if (request.mode === 'navigate') { event.respondWith(withCores(networkFirst(request))); return; }
+  const engine = new URL(request.url).pathname.includes('/vendor/');
   // A page with the headers above only starts workers that carry them too.
-  if (request.destination === 'worker') { event.respondWith(withCores(networkFirst(request))); return; }
+  if (request.destination === 'worker') { event.respondWith(withCores(engine ? engineFirst(request) : networkFirst(request))); return; }
+  if (engine) { event.respondWith(engineFirst(request)); return; }
+  if (request.mode === 'navigate') { event.respondWith(withCores(networkFirst(request))); return; }
   event.respondWith(request.destination === 'image' ? cacheFirst(request) : networkFirst(request));
 });

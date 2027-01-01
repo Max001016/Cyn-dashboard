@@ -52,7 +52,11 @@
       i+=size;
     }
     let peak=0;for (const v of out) peak=Math.max(peak,Math.abs(v));
-    return Float32Array.from(out,v => v/peak*0.85);
+    if (!peak) return new Float32Array(0);
+    // The quiet before and after a sentence goes, or every short line drags.
+    const loud=v => Math.abs(v) > peak*0.02,pad=Math.round(sr*0.08);
+    let from=out.findIndex(loud),to=out.length-1;while (!loud(out[to])) to--;
+    return Float32Array.from(out.slice(Math.max(0,from-pad),to+pad),v => v/peak*0.85);
   }
   root.CynRobot={robot,pitchTrack,CYN};
   if (typeof module !== 'undefined' && module.exports) module.exports=root.CynRobot;

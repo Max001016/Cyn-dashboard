@@ -21,7 +21,7 @@
   function number(text) {
     const [int,part]=text.replace(/,/g,'').split('.');
     if (int.length > 15) return digits(int);
-    return (part !== undefined || int.length !== 4 || /^.0|^[03-9]/.test(int) ? whole(Number(int)) : year(Number(int)))+(part ? ' point '+digits(part) : '');
+    return (part !== undefined || int.length !== 4 || text.includes(',') || /^.0|^[03-9]/.test(int) ? whole(Number(int)) : year(Number(int)))+(part ? ' point '+digits(part) : '');
   }
   const year=n => n < 1100 || n > 2099 || n%1000 < 10 && n >= 2000 ? whole(n) : `${whole(Math.floor(n/100))} ${n%100 === 0 ? 'hundred' : n%100 < 10 ? 'oh '+ONES[n%100] : whole(n%100)}`;
   function ordinal(n) {
@@ -98,7 +98,7 @@
      ones travel together and very long ones are cut at a comma or a space. */
   function sentences(text) {
     const out=[];
-    for (const line of (String(text || '').match(/[^.!?\n]+[.!?]*(?=\s|$)|[^\s]+/g) || []).map(s => s.trim()).filter(s => /[\p{L}\p{N}]/u.test(s))) {
+    for (const line of String(text || '').split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(s => /[\p{L}\p{N}]/u.test(s))) {
       let rest=line;
       while (rest.length > 220) { const room=rest.slice(0,220),cut=Math.max(room.lastIndexOf(', ')+1,0) || room.lastIndexOf(' ') || 220;out.push(rest.slice(0,cut));rest=rest.slice(cut).trim(); }
       if (out.length && out.at(-1).length < 14) out[out.length-1]+=' '+rest; else if (rest) out.push(rest);
