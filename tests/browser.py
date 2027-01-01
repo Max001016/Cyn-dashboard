@@ -96,12 +96,36 @@ try:
     page.get_by_role('button',name='Base',exact=True).click()
     page.locator('#api-key-input').fill('fixture-not-a-real-key')
     page.get_by_role('button',name='Save Key',exact=True).click()
+    page.evaluate("state.facts.push({text:'UNSPOKEN_PRIVATE_FACT_7D6',at:'2026-01-01'});saveState()")
     check('My favorite planet is Saturn','Stand-in')
+    assert 'UNSPOKEN_PRIVATE_FACT_7D6' not in json.dumps(payloads[-1])
+    assert 'Saved memory:' not in payloads[-1]['systemInstruction']['parts'][0]['text']
     check('Which planet did I just name','Stand-in')
     contents=payloads[-1]['contents']
     assert any('My favorite planet is Saturn' in p.get('text','') for turn in contents for p in turn['parts'])
     assert any(turn['role']=='model' for turn in contents)
     count=len(payloads);check('45 second timer','45');assert len(payloads)==count
+    # Successful AI replies preserve main's additive action tags, visibly and only once.
+    ctx.unroute('**/generativelanguage.googleapis.com/**')
+    def tagged_api(route):
+      payloads.append(route.request.post_data_json)
+      route.fulfill(status=200,content_type='application/json',body=json.dumps({'candidates':[{'content':{'parts':[{'text':'Saved your suggestions. [ADD_WATCHLIST:  Tagged Movie  ] [ADD_TASK:  Tagged Task  ] [ADD_MATERIAL:  Tagged Steel  ]'}]}}]}))
+    ctx.route('**/generativelanguage.googleapis.com/**',tagged_api)
+    prior=state()
+    reply=ask('Suggest three new additions for later')
+    assert '[ADD_' not in reply
+    assert 'Added "Tagged Movie"' in reply and 'Added "Tagged Task"' in reply and 'Added "Tagged Steel"' in reply
+    assert state()['watchlist'][0]['title']=='Tagged Movie'
+    assert state()['tasks'][0]=='Tagged Task' and state()['materials'][0]=='Tagged Steel'
+    assert all(x in state()['tasks'] for x in prior['tasks'])
+    assert 'ADD_WATCHLIST' in payloads[-1]['systemInstruction']['parts'][0]['text']
+    page.evaluate("state.watchlist[0].stage='Have Watched';saveState()")
+    ask('Suggest those same three additions again')
+    assert state()['tasks'].count('Tagged Task')==1
+    assert sum(w['title']=='Tagged Movie' for w in state()['watchlist'])==1
+    assert state()['watchlist'][0]['stage']=='Have Watched'
+    ctx.unroute('**/generativelanguage.googleapis.com/**')
+    ctx.route('**/generativelanguage.googleapis.com/**',api)
     # Actual upload control sends real bytes, without persisting them in memory.
     png=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=')
     page.get_by_role('button',name='Base',exact=True).click()

@@ -57,8 +57,9 @@ API key and theme are retained. Export before resetting if you need a backup.
 
 The optional Gemini key stays in this browser, never in exports or the repository.
 As with the old dashboard, localStorage is not a secure vault: anyone with access
-to this browser profile can read it. With a key set, saved lists, remembered facts
-and the latest 40 chat messages are sent to Google's Gemini API for context.
+to this browser profile can read it. With a key set, the latest 40 chat messages and any photo attached to the current
+request are sent to Google's Gemini API. Saved lists, training logs and remembered
+facts are not separately included in requests.
 The configured model remains `gemini-helium`.
 
 Photos (JPEG/PNG/WebP/HEIC/HEIF, up to 10 MB) go to Gemini for the current request
@@ -68,8 +69,10 @@ it cannot analyze the image; reattach it to retry. Do not attach private images
 unless you want to send them to Google.
 
 Explicit list/timer/memory/math commands always run locally, even with a key.
-AI-generated action tags no longer silently change lists: use a local command or
-the list's own controls. Timer durations support seconds/minutes/hours up to one
+Successful AI replies can also add entries through the original ADD_WATCHLIST,
+ADD_TASK and ADD_MATERIAL tags. Tags are hidden, values trimmed, and actual additions
+shown in chat. These tags only add; they never delete or replace saved entries.
+The action instruction stays separate from the offline fallback. Timer durations support seconds/minutes/hours up to one
 day and use an elapsed deadline after backgrounding. Browsers may suspend tabs or
 block sound; this is not a background alarm or safety-critical timer.
 
