@@ -5,73 +5,84 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>JARVIS // Personal Dashboard</title>
+  <title>JARVIS // Cybernetic OS</title>
 
   <style>
     :root {
-      --bg: #080804;
-      --bg-gradient: radial-gradient(circle at 18% 15%, rgba(250, 204, 21, 0.24), transparent 44%),
-                     radial-gradient(circle at 82% 20%, rgba(254, 240, 138, 0.14), transparent 45%),
-                     linear-gradient(165deg, #080804 0%, #151205 100%);
-      --panel: rgba(20, 17, 7, 0.88);
-      --accent: #facc15;
-      --glow: rgba(250, 204, 21, 0.28);
-      --text: #fefce8;
-      --muted: #fde047;
-      --border: rgba(250, 204, 21, 0.28);
+      --bg: #0b0a03;
+      --bg-gradient: radial-gradient(circle at 15% 15%, rgba(255, 222, 50, 0.38), transparent 46%),
+                     radial-gradient(circle at 85% 25%, rgba(255, 240, 120, 0.24), transparent 48%),
+                     linear-gradient(160deg, #0b0a03 0%, #1d1806 100%);
+      --panel: rgba(24, 20, 8, 0.80);
+      --accent: #ffe633;
+      --accent-2: #ff9d00;
+      --glow: rgba(255, 230, 51, 0.45);
+      --text: #fffff0;
+      --muted: #ffea66;
+      --border: rgba(255, 230, 51, 0.55);
+      --grid-line: rgba(255, 230, 51, 0.08);
     }
 
     body.theme-drone {
-      --bg: #080804;
-      --bg-gradient: radial-gradient(circle at 18% 15%, rgba(250, 204, 21, 0.24), transparent 44%),
-                     radial-gradient(circle at 82% 20%, rgba(254, 240, 138, 0.14), transparent 45%),
-                     linear-gradient(165deg, #080804 0%, #151205 100%);
-      --panel: rgba(20, 17, 7, 0.88);
-      --accent: #facc15;
-      --glow: rgba(250, 204, 21, 0.28);
-      --text: #fefce8;
-      --muted: #fde047;
-      --border: rgba(250, 204, 21, 0.28);
+      --bg: #0b0a03;
+      --bg-gradient: radial-gradient(circle at 15% 15%, rgba(255, 222, 50, 0.38), transparent 46%),
+                     radial-gradient(circle at 85% 25%, rgba(255, 240, 120, 0.24), transparent 48%),
+                     linear-gradient(160deg, #0b0a03 0%, #1d1806 100%);
+      --panel: rgba(24, 20, 8, 0.80);
+      --accent: #ffe633;
+      --accent-2: #ff9d00;
+      --glow: rgba(255, 230, 51, 0.45);
+      --text: #fffff0;
+      --muted: #ffea66;
+      --border: rgba(255, 230, 51, 0.55);
+      --grid-line: rgba(255, 230, 51, 0.08);
     }
 
     body.theme-cyan {
-      --bg: #070b14;
-      --bg-gradient: radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.16), transparent 45%),
-                     radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.18), transparent 45%),
-                     linear-gradient(160deg, #070b14 0%, #0d1629 100%);
-      --panel: rgba(15, 23, 42, 0.86);
-      --accent: #22d3ee;
-      --glow: rgba(34, 211, 238, 0.22);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --border: rgba(148, 163, 184, 0.22);
+      --bg: #05111f;
+      --bg-gradient: radial-gradient(circle at 15% 15%, rgba(0, 247, 255, 0.32), transparent 46%),
+                     radial-gradient(circle at 85% 25%, rgba(56, 189, 248, 0.26), transparent 48%),
+                     linear-gradient(160deg, #05111f 0%, #0b223d 100%);
+      --panel: rgba(8, 26, 46, 0.80);
+      --accent: #00f7ff;
+      --accent-2: #38bdf8;
+      --glow: rgba(0, 247, 255, 0.45);
+      --text: #f0fdff;
+      --muted: #7dd3fc;
+      --border: rgba(0, 247, 255, 0.55);
+      --grid-line: rgba(0, 247, 255, 0.09);
     }
 
     body.theme-violet {
-      --bg: #0b0716;
-      --bg-gradient: radial-gradient(circle at 20% 15%, rgba(232, 121, 249, 0.2), transparent 45%),
-                     radial-gradient(circle at 80% 80%, rgba(129, 140, 248, 0.2), transparent 45%),
-                     linear-gradient(160deg, #0b0716 0%, #1b0f30 100%);
-      --panel: rgba(24, 15, 43, 0.86);
-      --accent: #e879f9;
-      --glow: rgba(232, 121, 249, 0.24);
-      --text: #fae8ff;
-      --muted: #c4b5fd;
-      --border: rgba(216, 180, 254, 0.24);
+      --bg: #110621;
+      --bg-gradient: radial-gradient(circle at 20% 15%, rgba(245, 110, 255, 0.34), transparent 46%),
+                     radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.30), transparent 48%),
+                     linear-gradient(160deg, #110621 0%, #261047 100%);
+      --panel: rgba(30, 14, 54, 0.80);
+      --accent: #f56eff;
+      --accent-2: #c084fc;
+      --glow: rgba(245, 110, 255, 0.45);
+      --text: #fdf4ff;
+      --muted: #e879f9;
+      --border: rgba(245, 110, 255, 0.55);
+      --grid-line: rgba(245, 110, 255, 0.09);
     }
 
     body.night-mode {
-      --bg: #050507;
-      --bg-gradient: linear-gradient(180deg, #050507 0%, #090a0f 100%);
-      --panel: rgba(12, 13, 18, 0.9);
-      --accent: #eab308;
-      --glow: rgba(234, 179, 8, 0.14);
-      --text: #cbd5e1;
-      --muted: #94a3b8;
-      --border: #1e222b;
+      --bg: #07070c;
+      --bg-gradient: radial-gradient(circle at 50% 20%, rgba(250, 204, 21, 0.16), transparent 55%),
+                     linear-gradient(180deg, #07070c 0%, #10121c 100%);
+      --panel: rgba(14, 15, 24, 0.86);
+      --accent: #facc15;
+      --accent-2: #ca8a04;
+      --glow: rgba(250, 204, 21, 0.25);
+      --text: #e2e8f0;
+      --muted: #fde047;
+      --border: rgba(250, 204, 21, 0.38);
+      --grid-line: rgba(250, 204, 21, 0.05);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace, sans-serif; }
 
     body {
       background: var(--bg-gradient);
@@ -84,25 +95,28 @@
       transition: background 0.35s, color 0.3s;
     }
 
-    /* Mode Background Layer (Static image for Base, GIFs/images for other modes) */
+    /* Full-Screen Mode Background Layer */
     #bg-media-stage {
       position: fixed;
       inset: 0;
+      width: 100vw;
+      height: 100vh;
       z-index: 0;
       pointer-events: none;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      opacity: 0.26;
+      opacity: 0.42;
     }
 
     #bg-media-img {
       display: none;
-      max-width: min(82vw, 680px);
-      max-height: min(72vh, 520px);
-      object-fit: contain;
-      filter: drop-shadow(0 0 28px var(--glow));
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      object-position: center;
+      filter: brightness(1.18) contrast(1.1) saturate(1.22);
     }
 
     #bg-media-stage.has-media #bg-media-img {
@@ -110,16 +124,29 @@
     }
 
     .bg-fallback-sigil {
-      width: min(58vw, 340px);
-      height: min(58vw, 340px);
+      width: min(62vw, 380px);
+      height: min(62vw, 380px);
       border-radius: 50%;
       border: 2px dashed var(--accent);
-      box-shadow: 0 0 36px var(--glow);
-      animation: sigilSpin 32s linear infinite;
+      box-shadow: 0 0 42px var(--glow), inset 0 0 32px var(--glow);
+      animation: sigilSpin 30s linear infinite;
     }
 
     #bg-media-stage.has-media .bg-fallback-sigil {
       display: none;
+    }
+
+    /* Cybernetic Grid + Scanlines Overlay */
+    #cyber-grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 3px);
+      background-size: 40px 40px, 40px 40px, 100% 3px;
     }
 
     @keyframes sigilSpin {
@@ -138,31 +165,58 @@
       gap: 6px;
       padding: 10px 14px;
       background: var(--panel);
-      border-bottom: 1px solid var(--border);
+      border-bottom: 2px solid var(--border);
+      box-shadow: 0 0 24px var(--glow);
       align-items: center;
       justify-content: space-between;
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
     }
 
-    .mode-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .hud-brand {
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--accent);
+      text-shadow: 0 0 12px var(--glow);
+      font-size: 0.95rem;
+      margin-right: 6px;
+    }
 
-    button, select, input {
-      background: rgba(18, 16, 8, 0.9);
+    .mode-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    button, select, input, textarea {
+      background: rgba(16, 15, 8, 0.92);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.9rem;
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 0.88rem;
+      outline: none;
     }
 
-    button { cursor: pointer; font-weight: 600; transition: transform 0.12s, box-shadow 0.2s; }
+    input:focus, select:focus, textarea:focus {
+      box-shadow: 0 0 10px var(--glow);
+      border-color: var(--accent);
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      transition: transform 0.12s, box-shadow 0.2s, background 0.2s;
+    }
+
+    button:hover {
+      box-shadow: 0 0 12px var(--glow);
+    }
+
     button.active {
       background: var(--accent);
-      color: #090802;
+      color: #080702;
       border-color: var(--accent);
-      box-shadow: 0 0 14px var(--glow);
+      box-shadow: 0 0 18px var(--glow);
     }
-    button:active { transform: scale(0.97); }
+
+    button:active { transform: scale(0.96); }
 
     main {
       flex: 1;
@@ -170,33 +224,52 @@
       grid-template-columns: 1fr;
       gap: 12px;
       padding: 12px;
-      max-width: 1200px;
+      max-width: 1260px;
       width: 100%;
       margin: 0 auto;
     }
 
-    @media (min-width: 768px) {
+    @media (min-width: 820px) {
       main {
-        grid-template-columns: 1.4fr 1fr;
+        grid-template-columns: 1.35fr 1fr;
         align-items: start;
       }
     }
 
     .card {
+      position: relative;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 10px;
       padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      box-shadow: 0 8px 24px var(--glow);
-      backdrop-filter: blur(10px);
+      box-shadow: 0 0 26px var(--glow), inset 0 0 18px rgba(255,255,255,0.03);
+      backdrop-filter: blur(12px);
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    }
+
+    .card h3 {
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      font-size: 0.96rem;
+      text-shadow: 0 0 10px var(--glow);
+    }
+
+    .sub-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-top: 2px;
     }
 
     #chat-box {
-      height: 45vh;
-      min-height: 220px;
+      height: 48vh;
+      min-height: 240px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -206,19 +279,21 @@
 
     .msg {
       padding: 9px 12px;
-      border-radius: 10px;
+      border-radius: 8px;
       max-width: 88%;
-      line-height: 1.4;
-      font-size: 0.95rem;
+      line-height: 1.42;
+      font-size: 0.94rem;
       white-space: pre-wrap;
     }
 
     .msg.user {
       align-self: flex-end;
-      background: #ca8a04;
+      background: var(--accent);
       color: #090802;
-      font-weight: 600;
+      font-weight: 700;
+      box-shadow: 0 0 12px var(--glow);
     }
+
     .msg.ai {
       align-self: flex-start;
       background: rgba(12, 11, 6, 0.92);
@@ -226,7 +301,9 @@
     }
 
     .input-row { display: flex; gap: 6px; flex-wrap: wrap; }
-    .input-row input[type="text"], .input-row input[type="password"] { flex: 1; min-width: 140px; }
+    .input-row input[type="text"],
+    .input-row input[type="password"],
+    .input-row select { flex: 1; min-width: 120px; }
 
     .mode-panel { display: none; flex-direction: column; gap: 10px; }
     .mode-panel.active { display: flex; }
@@ -236,31 +313,69 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 220px;
+      max-height: 210px;
       overflow-y: auto;
     }
 
     ul.clean-list li {
-      background: rgba(12, 11, 6, 0.9);
+      background: rgba(12, 11, 6, 0.92);
       border: 1px solid var(--border);
       padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 0.9rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
 
-    #timer-display {
-      font-size: 2.2rem;
-      font-weight: bold;
-      text-align: center;
-      letter-spacing: 2px;
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: rgba(255, 230, 51, 0.16);
+      border: 1px solid var(--accent);
       color: var(--accent);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--glow);
+    }
+
+    #timer-display {
+      font-size: 2.3rem;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 3px;
+      color: var(--accent);
+      text-shadow: 0 0 16px var(--glow);
     }
 
     .btn-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+
+    .index-item {
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .index-item:hover {
+      background: rgba(255, 230, 51, 0.14);
+    }
 
     #sprite-stage {
       position: fixed;
@@ -283,6 +398,7 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+      filter: drop-shadow(0 0 8px var(--glow));
     }
 
     #cyn-sprite.dragging {
@@ -296,15 +412,18 @@
     <div class="bg-fallback-sigil"></div>
     <img id="bg-media-img" src="IMG_2344.WEBP" alt="" />
   </div>
+  <div id="cyber-grid-overlay" aria-hidden="true"></div>
 
   <header>
     <div class="mode-bar" id="mode-bar">
+      <span class="hud-brand">// JARVIS OS</span>
       <button class="active" onclick="setMode('base', this)">Base</button>
       <button onclick="setMode('night', this)">Night</button>
       <button onclick="setMode('planning', this)">Planning</button>
       <button onclick="setMode('engineering', this)">Engineering</button>
       <button onclick="setMode('library', this)">Library</button>
       <button onclick="setMode('martialArts', this)">Martial Arts</button>
+      <button onclick="setMode('index', this)">Offline Index</button>
     </div>
 
     <div class="btn-row">
@@ -317,46 +436,58 @@
   </header>
 
   <main>
+    <!-- Chat / Command HUD -->
     <section class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
         <h3 id="mode-title">Base Mode</h3>
         <div class="btn-row">
           <select id="voice-select" style="max-width:170px;"></select>
-          <button onclick="speakText('Voice check. System ready.')">Test Voice</button>
+          <button onclick="speakText('Voice check. System online.')">Test Voice</button>
         </div>
       </div>
 
       <div id="chat-box"></div>
 
       <div class="input-row">
-        <input type="text" id="chat-input" placeholder="Type or tap Mic to speak..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        <input type="text" id="chat-input" placeholder="Say what you need, a problem to fix, or a list item..." onkeydown="if(event.key==='Enter') sendMessage()" />
         <button id="mic-btn" onclick="toggleVoice()">🎙 Mic</button>
         <button onclick="sendMessage()">Send</button>
       </div>
-      <small id="mic-status" style="color:var(--muted);">State: IDLE. Waits 4 seconds of silence so you never get cut off.</small>
+      <small id="mic-status" style="color:var(--muted);">HUD: READY · Natural intent matcher active · 4s silence buffer.</small>
     </section>
 
+    <!-- Active Mode Panel -->
     <section class="card">
+      <!-- Base -->
       <div id="panel-base" class="mode-panel active">
-        <h3>Base Mode</h3>
-        <p style="color:var(--muted); font-size:0.9rem;">Open chat for everyday questions, notes, and ideas. Tap a mode or say a trigger word to switch tools.</p>
-        <label style="font-size:0.85rem; color:var(--muted);">AI API Key (saved locally in this browser only):</label>
+        <h3>Base Mode // Core</h3>
+        <p style="color:var(--muted); font-size:0.88rem;">Describe a problem, ask a question, or say what you want to save—it matches your intent, suggests next steps, and updates lists directly.</p>
+        <label class="sub-label">AI API Key (stored locally in browser only)</label>
         <div class="input-row">
           <input type="password" id="api-key-input" placeholder="Paste API key (optional)..." />
           <button onclick="saveApiKey()">Save Key</button>
           <button onclick="resetMemory()">Reset Memory</button>
         </div>
-        <label style="font-size:0.85rem; color:var(--muted);">Attach Photo / Sketch:</label>
+        <label class="sub-label">Attach Photo / Sketch</label>
         <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" />
       </div>
 
+      <!-- Night -->
       <div id="panel-night" class="mode-panel">
-        <h3>Night Mode</h3>
-        <p style="color:var(--muted); font-size:0.9rem;">Low-glare screen active for late-night sessions.</p>
+        <h3>Night Mode // Low Glare</h3>
+        <p style="color:var(--muted); font-size:0.88rem;">Dimmed cybernetic HUD active for late-night sessions, reading, and writing wind-down.</p>
       </div>
 
+      <!-- Planning -->
       <div id="panel-planning" class="mode-panel">
-        <h3>Planning & Maps</h3>
+        <h3>Planning & Templates</h3>
+        <div class="btn-row" style="justify-content:flex-start;">
+          <button onclick="runPlanningTemplate('mit')">Top 3 MITs</button>
+          <button onclick="runPlanningTemplate('morning')">Morning Check-In</button>
+          <button onclick="runPlanningTemplate('evening')">Evening Review</button>
+          <button onclick="runPlanningTemplate('next2h')">Next 2 Hours</button>
+          <button onclick="copyTasksMarkdown()">Copy Markdown</button>
+        </div>
         <div class="input-row">
           <input type="text" id="map-query" placeholder="Enter address or place..." />
           <button onclick="openMaps()">Open GPS</button>
@@ -368,8 +499,9 @@
         <ul id="task-list" class="clean-list"></ul>
       </div>
 
+      <!-- Engineering -->
       <div id="panel-engineering" class="mode-panel">
-        <h3>Engineering Materials & Notes</h3>
+        <h3>Engineering // CAD, Print & Lathe</h3>
         <div class="input-row">
           <input type="text" id="mat-input" placeholder="Material I have / need..." />
           <button onclick="addItem('materials', 'mat-input', 'mat-list')">Add</button>
@@ -377,15 +509,31 @@
         <ul id="mat-list" class="clean-list"></ul>
       </div>
 
+      <!-- Library -->
       <div id="panel-library" class="mode-panel">
-        <h3>Library: Watchlist / Books / Art</h3>
+        <h3>Library // 3-Stage Watchlist</h3>
         <div class="input-row">
-          <input type="text" id="watch-input" placeholder="Show, movie, or book idea..." />
-          <button onclick="addItem('watchlist', 'watch-input', 'watch-list')">Save</button>
+          <input type="text" id="watch-input" placeholder="Show, movie, or anime..." />
+          <select id="watch-stage-select" style="max-width:130px;">
+            <option value="To Watch">To Watch</option>
+            <option value="Going to Watch">Going to Watch</option>
+            <option value="Have Watched">Have Watched</option>
+          </select>
+          <button onclick="addWatchlistEntry()">Save</button>
         </div>
         <ul id="watch-list" class="clean-list"></ul>
+
+        <h3 style="margin-top:6px;">Book Page Tracker</h3>
+        <div class="input-row">
+          <input type="text" id="book-title-input" placeholder="Book title..." />
+          <input type="number" id="book-page-input" placeholder="Page" min="0" style="max-width:74px;" />
+          <input type="number" id="book-total-input" placeholder="Total" min="1" style="max-width:74px;" />
+          <button onclick="addOrUpdateBook()">Log</button>
+        </div>
+        <ul id="book-list" class="clean-list"></ul>
       </div>
 
+      <!-- Martial Arts -->
       <div id="panel-martialArts" class="mode-panel">
         <h3>Rest Timer</h3>
         <div id="timer-display">00:00</div>
@@ -396,15 +544,33 @@
           <button onclick="stopRestTimer()">Stop</button>
         </div>
 
-        <h3 style="margin-top:8px;">Training Log</h3>
+        <h3 style="margin-top:6px;">Training Log</h3>
         <div class="input-row">
           <input type="text" id="ma-drill" placeholder="Drill / Form" />
-          <input type="number" id="ma-sets" placeholder="Sets" min="1" style="max-width:70px;" />
-          <input type="number" id="ma-reps" placeholder="Reps" min="1" style="max-width:70px;" />
+          <input type="number" id="ma-sets" placeholder="Sets" min="1" style="max-width:68px;" />
+          <input type="number" id="ma-reps" placeholder="Reps" min="1" style="max-width:68px;" />
           <button onclick="addTrainingLog()">Log</button>
         </div>
         <input type="text" id="ma-notes" placeholder="Focus notes (footwork, balance...)" />
         <ul id="ma-log-list" class="clean-list"></ul>
+      </div>
+
+      <!-- Offline Knowledge Index -->
+      <div id="panel-index" class="mode-panel">
+        <h3>Offline Capability Index</h3>
+        <p style="color:var(--muted); font-size:0.84rem;">Search your offline domains and tap any item to load it into chat.</p>
+        <div class="input-row">
+          <input type="text" id="index-search" placeholder="Search capabilities (e.g. lathe, page, ginga)..." oninput="renderOfflineIndex()" />
+          <select id="index-section" onchange="renderOfflineIndex()" style="max-width:130px;">
+            <option value="all">All Sections</option>
+            <option value="Life">1: Life</option>
+            <option value="CAD/Lathe">2: CAD/Lathe</option>
+            <option value="Capoeira">3: Capoeira</option>
+            <option value="Library">4: Library</option>
+            <option value="Planning">5: Planning</option>
+          </select>
+        </div>
+        <ul id="index-list" class="clean-list" style="max-height:280px;"></ul>
       </div>
     </section>
   </main>
@@ -423,7 +589,8 @@
       planning: `${BG_BASE_PATH}IMG_2345.PNG`,
       engineering: `${BG_BASE_PATH}IMG_2342.GIF`,
       library: `${BG_BASE_PATH}IMG_2343.GIF`,
-      martialArts: `${BG_BASE_PATH}IMG_2346.GIF`
+      martialArts: `${BG_BASE_PATH}IMG_2346.GIF`,
+      index: `${BG_BASE_PATH}IMG_2342.GIF`
     };
 
     const bgStage = document.getElementById('bg-media-stage');
@@ -431,12 +598,7 @@
 
     function updateModeBackground(mode) {
       if (!bgStage || !bgMediaImg) return;
-      const src = MODE_BACKGROUNDS[mode] || '';
-      if (!src) {
-        bgStage.classList.remove('has-media');
-        return;
-      }
-
+      const src = MODE_BACKGROUNDS[mode] || MODE_BACKGROUNDS.base;
       const probe = new Image();
       probe.onload = () => {
         bgMediaImg.src = src;
@@ -448,14 +610,15 @@
       probe.src = src;
     }
 
-    const MODE_ORDER = ['base', 'night', 'planning', 'engineering', 'library', 'martialArts'];
+    const MODE_ORDER = ['base', 'night', 'planning', 'engineering', 'library', 'martialArts', 'index'];
     const MODE_TITLES = {
       base: 'Base Mode',
       night: 'Night Mode',
       planning: 'Planning Mode',
       engineering: 'Engineering Mode',
       library: 'Library Mode',
-      martialArts: 'Martial Arts Mode'
+      martialArts: 'Martial Arts Mode',
+      index: 'Offline Index'
     };
 
     const MODE_CUES = {
@@ -464,117 +627,129 @@
       planning: ['Task recorded.', 'Schedule updated.', 'Crisp nod.'],
       engineering: ['Calculating.', 'Data logged.', 'Curious tilt.'],
       library: ['Saved to archive.', 'Noted.', 'Quiet giggle.'],
-      martialArts: ['Logged.', 'Ready posture.', 'Sheepish nod.']
+      martialArts: ['Logged.', 'Ready posture.', 'Sheepish nod.'],
+      index: ['Index online.', 'Retrieved.', 'Locked in.']
     };
 
-    /* =====================================================================
-       1,000+ PHRASES PER MODE BANK (6,000+ TOTAL PHRASES EXPANDED AT RUNTIME)
-       ===================================================================== */
-    function buildModePhraseBank() {
-      const addVerbs = [
-        'add', 'put', 'save', 'log', 'jot', 'jot down', 'toss', 'stick',
-        'throw', 'drop', 'queue', 'bookmark', 'record', 'track', 'note',
-        'write down', 'append', 'place', 'file', 'store', 'pop', 'slap'
-      ];
-      const checkVerbs = [
-        'check', 'show', 'list', 'read', 'view', 'what is on', "what's on",
-        'whats on', 'did i save', 'was', 'is there anything on', 'open'
-      ];
-      const removeVerbs = [
-        'remove', 'delete', 'clear', 'drop', 'take off', 'erase', 'cross off'
-      ];
-      const itemSlots = ['{item}', 'whv', 'whatever', 'this', 'that'];
+    /* Searchable Offline Index & Natural Intent Matcher */
+    const OFFLINE_INDEX_ITEMS = [
+      { sec: 'Life', mode: 'base', tags: ['water', 'leak', 'valve', 'breaker', 'outlet', 'plumbing', 'fix', 'repair', 'home'], text: 'Shut off main water valve / reset tripped breaker', nextAction: 'Add "Check water valve / breaker panel" to Planning tasks' },
+      { sec: 'Life', mode: 'base', tags: ['cook', 'food', 'temp', 'temperature', 'kitchen', 'convert', 'recipe', 'measurement'], text: 'Safe internal cooking temps & kitchen conversions', nextAction: 'Ask for specific meat/bake temps or cup-to-gram conversions' },
+      { sec: 'Life', mode: 'base', tags: ['first aid', 'burn', 'cut', 'bleed', 'emergency', 'outage', 'blackout', 'storm', 'safety'], text: 'Basic first-aid response & emergency blackout checklist', nextAction: 'Add "Check flashlights & first-aid kit" to Planning tasks' },
+      { sec: 'Life', mode: 'base', tags: ['stain', 'clean', 'tool', 'screw', 'drill', 'maintenance', 'chore', 'fix'], text: 'Home maintenance, stain removal & tool identification', nextAction: 'Add cleanup or repair step to your Planning list' },
+      { sec: 'Life', mode: 'base', tags: ['car', 'tire', 'pressure', 'oil', 'fluid', 'drive', 'road', 'gps'], text: 'Car tire pressure, fluids & roadside readiness check', nextAction: 'Open Planning GPS or log tire/fluid check as a task' },
+      { sec: 'Life', mode: 'night', tags: ['bleach', 'ammonia', 'cleaner', 'chemical', 'mix', 'fumes', 'safe'], text: 'Cleaning chemicals that must never be mixed', nextAction: 'Never mix bleach with ammonia, vinegar, or drain cleaners' },
+      { sec: 'CAD/Lathe', mode: 'engineering', tags: ['fusion', 'cad', 'sketch', 'constrain', 'component', 'body', 'parameter', 'model'], text: 'Fusion 360 user parameters, Components vs Bodies & constraints', nextAction: 'Log needed CAD dimensions or parts in Engineering materials' },
+      { sec: 'CAD/Lathe', mode: 'engineering', tags: ['3d print', 'print', 'filament', 'pla', 'petg', 'warping', 'bed', 'nozzle', 'z offset', 'flow', 'stringing'], text: '3D print temps, flow rate, Pressure Advance & Z-offset tuning', nextAction: 'Add filament/nozzle/calibration item to Engineering materials' },
+      { sec: 'CAD/Lathe', mode: 'engineering', tags: ['lathe', 'rpm', 'sfm', 'speed', 'diameter', 'turning', 'chuck', 'boring', 'parting'], text: 'Lathe RPM formula: (SFM × 3.82) / Diameter (in)', nextAction: 'Plug in your SFM and stock diameter to get RPM' },
+      { sec: 'CAD/Lathe', mode: 'engineering', tags: ['tap', 'drill', 'thread', 'pitch', 'hole', 'metric', 'imperial'], text: 'Tap drill formula: Metric (Major Dia - Pitch)', nextAction: 'Add tap/drill size to Engineering materials' },
+      { sec: 'CAD/Lathe', mode: 'engineering', tags: ['4 jaw', 'chuck', 'centering', 'facing', 'parting', 'lathe'], text: '4-jaw chuck centering, facing, boring & parting-off', nextAction: 'Add lathe setup check to Engineering materials' },
+      { sec: 'CAD/Lathe', mode: 'engineering', tags: ['jig', 'fixture', 'soft jaw', 'insert', 'boss', 'print'], text: 'Design printable jigs, soft jaws & heat-set insert bosses', nextAction: 'Add fixture/insert hardware to Engineering materials' },
+      { sec: 'Capoeira', mode: 'martialArts', tags: ['ginga', 'esquiva', 'kick', 'compasso', 'martelo', 'rasteira', 'capoeira', 'flow', 'stiff', 'balance'], text: 'Ginga rhythm, weight shifts & esquiva transitions', nextAction: 'Start a 30s/60s timer or log a Ginga/Esquiva drill' },
+      { sec: 'Capoeira', mode: 'martialArts', tags: ['warm up', 'stretch', 'wrist', 'hip', 'shoulder', 'ankle', 'mobility', 'tight'], text: 'Wrist, hip, shoulder & ankle warm-up progressions', nextAction: 'Run a 30s or 60s mobility interval on the timer' },
+      { sec: 'Capoeira', mode: 'martialArts', tags: ['pain', 'sore', 'tired', 'rest', 'rpe', 'push', 'injury', 'overtrain'], text: 'DOMS vs sharp joint pain & RPE 1–10 effort calibration', nextAction: 'Log effort/notes in Training Log or take a rest timer' },
+      { sec: 'Capoeira', mode: 'martialArts', tags: ['solo', 'mirror', 'practice', 'routine', 'session', 'drill'], text: 'Solo mirror-drill checklist & 30/60-min practice structure', nextAction: 'Log your drill sets and reps in Martial Arts' },
+      { sec: 'Capoeira', mode: 'martialArts', tags: ['water', 'hydrate', 'eat', 'meal', 'protein', 'snack', 'recovery', 'sleep'], text: 'Hydration, electrolytes, pre/post-workout meal timing', nextAction: 'Log post-session recovery in Training Log' },
+      { sec: 'Library', mode: 'library', tags: ['watch', 'movie', 'show', 'anime', 'watchlist', 'queue', 'seen'], text: 'Add to To Watch / Going to Watch / Have Watched queue', nextAction: 'Say "add [title] to watchlist" or save in Library' },
+      { sec: 'Library', mode: 'library', tags: ['book', 'read', 'page', 'pages', 'chapter', 'left', 'percent', 'progress'], text: 'Track exact book page progress and reading %', nextAction: 'Say "page [number] of [book]" to update progress' },
+      { sec: 'Library', mode: 'library', tags: ['outline', 'story', 'character', 'world', 'chapter', 'write', 'draft'], text: 'Book outline chapters, Character Bible & Worldbuilding Bible', nextAction: 'Save your chapter/character note in Library' },
+      { sec: 'Library', mode: 'library', tags: ['idea', 'note', 'thought', 'brainstorm', 'inbox'], text: 'Quick-capture Idea Inbox & tagged note organization', nextAction: 'Type your idea or switch to Library to save it' },
+      { sec: 'Planning', mode: 'planning', tags: ['priority', 'top 3', 'mit', 'important', 'today', 'plan', 'schedule', 'overwhelmed'], text: 'Top 3 Non-Negotiable Priorities (MITs) for today', nextAction: 'Click "Top 3 MITs" in Planning to structure your day' },
+      { sec: 'Planning', mode: 'planning', tags: ['morning', 'start day', 'check in', 'wake', 'energy'], text: 'Morning Check-In & Evening Shutdown Review', nextAction: 'Click "Morning Check-In" or "Evening Review" in Planning' },
+      { sec: 'Planning', mode: 'planning', tags: ['next 2 hours', 'focus', 'pomodoro', 'sprint', 'concentrate'], text: 'Next 2 Hours focus view & Pomodoro sprints (25/5)', nextAction: 'Click "Next 2 Hours" in Planning or start a timer' },
+      { sec: 'Planning', mode: 'planning', tags: ['week', 'weekly', 'too much', 'busy', 'capacity', 'overbooked'], text: 'Weekly Capacity Check (keep planned tasks under 75%)', nextAction: 'Trim or defer tasks in Planning so your week stays realistic' },
+      { sec: 'Planning', mode: 'planning', tags: ['markdown', 'export', 'checklist', 'copy', 'tasks'], text: 'Export daily/weekly plans as clean Markdown checklist', nextAction: 'Click "Copy Markdown" in Planning' }
+    ];
 
-      const modeConfig = {
-        base: {
-          targets: ['list', 'my list', 'notes', 'my notes', 'base', 'base mode', 'chat', 'inbox', 'quick list', 'reminders'],
-          modeTriggers: ['base mode', 'normal mode', 'go to base', 'switch to base', 'main mode', 'home mode']
-        },
-        night: {
-          targets: ['night list', 'night notes', 'night mode', 'late night list', 'sleep notes', 'quiet notes', 'dim mode'],
-          modeTriggers: ['night mode', 'dim screen', 'late night', 'go to night', 'switch to night', 'dark mode']
-        },
-        planning: {
-          targets: [
-            'task', 'tasks', 'task list', 'my tasks', 'to do', 'todo', 'to-do', 'to do list',
-            'schedule', 'plan', 'planning', 'planning mode', 'agenda', 'errands', 'steps', 'mission'
-          ],
-          modeTriggers: ['planning mode', 'schedule', 'gps', 'go to planning', 'switch to planning', 'planner']
-        },
-        engineering: {
-          targets: [
-            'material', 'materials', 'engineering', 'engineering mode', 'parts', 'supplies',
-            'build list', 'specs', 'components', 'tools', 'gear', 'blueprint notes', 'schematics'
-          ],
-          modeTriggers: ['engineering mode', 'material', 'condense', 'go to engineering', 'switch to engineering', 'engineer']
-        },
-        library: {
-          targets: [
-            'watchlist', 'watch list', 'my watchlist', 'my watch list', 'library', 'libary',
-            'library mode', 'libary mode', 'movie list', 'show list', 'books', 'book list', 'art', 'archive', 'queue'
-          ],
-          modeTriggers: ['library mode', 'libary mode', 'watchlist', 'watch list', 'book idea', 'go to library', 'switch to library']
-        },
-        martialArts: {
-          targets: [
-            'training log', 'workout log', 'martial arts', 'martial arts mode', 'drill', 'drills',
-            'form', 'forms', 'spar', 'sparring', 'conditioning', 'routine', 'session', 'timer', 'rest timer'
-          ],
-          modeTriggers: ['martial arts', 'martial arts mode', 'rest timer', 'drill', 'go to martial arts', 'switch to martial arts']
-        }
-      };
+    const SYNONYM_MAP = [
+      ['fix', ['repair', 'troubleshoot', 'solve', 'broken', 'issue', 'problem', 'stuck', 'wont', "won't", 'help']],
+      ['water', ['leak', 'drip', 'pipe', 'sink', 'toilet', 'drain', 'hydrate', 'drink']],
+      ['print', ['3d', 'filament', 'pla', 'petg', 'abs', 'tpu', 'nozzle', 'bed', 'slicer', 'warping']],
+      ['lathe', ['turn', 'turning', 'chuck', 'boring', 'parting', 'rpm', 'sfm', 'thread', 'metal']],
+      ['capoeira', ['ginga', 'esquiva', 'kick', 'roda', 'drill', 'workout', 'stretch', 'martial']],
+      ['book', ['read', 'reading', 'page', 'pages', 'chapter', 'novel', 'story', 'outline']],
+      ['watch', ['movie', 'show', 'series', 'anime', 'film', 'watchlist', 'queue']],
+      ['plan', ['schedule', 'today', 'week', 'task', 'tasks', 'todo', 'to-do', 'priority', 'focus', 'time']]
+    ];
 
-      const bank = {};
-
-      Object.keys(modeConfig).forEach((modeKey) => {
-        const cfg = modeConfig[modeKey];
-        const phrases = new Set(cfg.modeTriggers);
-
-        addVerbs.forEach((verb) => {
-          cfg.targets.forEach((target) => {
-            itemSlots.forEach((slot) => {
-              phrases.add(`${verb} ${slot} to ${target}`);
-              phrases.add(`${verb} ${slot} in ${target}`);
-              phrases.add(`${verb} ${slot} on ${target}`);
-              phrases.add(`${verb} ${slot} for ${target}`);
-            });
-          });
+    function expandQueryTokens(lower) {
+      const baseTokens = lower.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+      const expanded = new Set(baseTokens);
+      baseTokens.forEach(tok => {
+        SYNONYM_MAP.forEach(([root, syns]) => {
+          if (tok === root || syns.includes(tok)) {
+            expanded.add(root);
+            syns.forEach(s => expanded.add(s));
+          }
         });
-
-        checkVerbs.forEach((verb) => {
-          cfg.targets.forEach((target) => {
-            phrases.add(`${verb} ${target}`);
-            phrases.add(`${verb} my ${target}`);
-            phrases.add(`${verb} {item} on ${target}`);
-            phrases.add(`${verb} {item} in ${target}`);
-          });
-        });
-
-        removeVerbs.forEach((verb) => {
-          cfg.targets.forEach((target) => {
-            phrases.add(`${verb} ${target}`);
-            phrases.add(`${verb} {item} from ${target}`);
-            phrases.add(`${verb} {item} on ${target}`);
-          });
-        });
-
-        const extraPrefixes = ['please', 'can you', 'hey', 'jarvis', 'cyn', 'quick'];
-        extraPrefixes.forEach((pre) => {
-          addVerbs.slice(0, 8).forEach((verb) => {
-            cfg.targets.slice(0, 6).forEach((target) => {
-              phrases.add(`${pre} ${verb} {item} to ${target}`);
-              phrases.add(`${pre} ${verb} whv to ${target}`);
-            });
-          });
-        });
-
-        bank[modeKey] = Array.from(phrases);
       });
-
-      return bank;
+      return Array.from(expanded);
     }
 
-    const MODE_PHRASE_BANK = buildModePhraseBank();
+    function findMatchingCapabilities(text) {
+      const lower = text.toLowerCase();
+      const tokens = expandQueryTokens(lower);
+      return OFFLINE_INDEX_ITEMS
+        .map(item => {
+          let score = 0;
+          const hay = (item.text + ' ' + item.sec + ' ' + (item.tags || []).join(' ')).toLowerCase();
+          tokens.forEach(t => {
+            if (t.length >= 2 && hay.includes(t)) score += 1;
+          });
+          return { item, score };
+        })
+        .filter(x => x.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3)
+        .map(x => x.item);
+    }
+
+    function resolveNaturalIntent(text) {
+      const lower = text.toLowerCase().trim();
+      const cue = getRandomCue(state.mode);
+      const matches = findMatchingCapabilities(text);
+
+      // Natural book page progress phrasing without saying "page X of Y"
+      const altPageMatch = text.match(/^(?:i\s+(?:am|m)\s+(?:at|on)\s+|reached\s+|finished\s+page\s+)(\d+)\s+(?:in|of|for)\s+(.+)$/i);
+      if (altPageMatch) {
+        const pg = Number(altPageMatch[1]);
+        const book = altPageMatch[2].trim().replace(/[.!?]+$/, '');
+        addOrUpdateBook(book, pg);
+        return `${cue} Updated "${book}" to page ${pg} in Library.\nNext step: Tap Library to view your reading progress bar.`;
+      }
+
+      // Natural "save / keep / remember / want to see" phrasing without saying "add to watchlist"
+      const wantWatchMatch = text.match(/^(?:i\s+(?:want|wanna|need)\s+to\s+(?:watch|see)|remind\s+me\s+to\s+watch|keep\s+track\s+of)\s+(.+)$/i);
+      if (wantWatchMatch) {
+        const title = wantWatchMatch[1].trim().replace(/[.!?]+$/, '');
+        addWatchlistEntry(title, 'To Watch');
+        return `${cue} Found a match for your watchlist: added "${title}" under To Watch.\nNext step: Tap the To Watch badge in Library to move it to Going to Watch or Have Watched.`;
+      }
+
+      // Natural "need to do / have to do / don't forget" phrasing without saying "add task"
+      const needDoMatch = text.match(/^(?:i\s+(?:have\s+to|need\s+to|gotta|must)|don'?t\s+forget\s+to)\s+(.+)$/i);
+      if (needDoMatch && !lower.includes('watch')) {
+        const task = needDoMatch[1].trim().replace(/[.!?]+$/, '');
+        if (!state.tasks.includes(task)) {
+          state.tasks.unshift(task);
+          saveState();
+          renderList('tasks', 'task-list');
+        }
+        return `${cue} Added "${task}" to your Planning tasks.\nNext step: Open Planning to order your Top 3 MITs or copy a Markdown checklist.`;
+      }
+
+      // Match against offline capabilities when user asks a fix/help/how/what question or natural phrase
+      if (matches.length > 0) {
+        const top = matches[0];
+        if (state.autoMode && top.mode && top.mode !== state.mode) {
+          setMode(top.mode);
+        }
+        const suggestions = matches.map((m, idx) => `${idx + 1}. ${m.text} [${m.sec}] — ${m.nextAction}`).join('\n');
+        return `${cue} Closest matches & fixes you can do right here:\n${suggestions}`;
+      }
+
+      return null;
+    }
 
     const THEMES = [
       { id: 'theme-drone', label: 'Drone Yellow' },
@@ -583,13 +758,22 @@
     ];
     let themeIdx = Number(localStorage.getItem('jarvis_theme_idx') || 0);
 
+    function normalizeWatchlist(list) {
+      if (!Array.isArray(list)) return [];
+      return list.map(item => {
+        if (typeof item === 'string') return { title: item, stage: 'To Watch' };
+        return { title: item.title || 'Untitled', stage: item.stage || 'To Watch' };
+      });
+    }
+
     const state = {
       mode: 'base',
       autoMode: true,
       chats: JSON.parse(localStorage.getItem('jarvis_chats')) || [],
       tasks: JSON.parse(localStorage.getItem('jarvis_tasks')) || [],
       materials: JSON.parse(localStorage.getItem('jarvis_materials')) || [],
-      watchlist: JSON.parse(localStorage.getItem('jarvis_watchlist')) || [],
+      watchlist: normalizeWatchlist(JSON.parse(localStorage.getItem('jarvis_watchlist')) || []),
+      books: JSON.parse(localStorage.getItem('jarvis_books')) || [],
       maLogs: JSON.parse(localStorage.getItem('jarvis_ma_logs')) || []
     };
 
@@ -622,14 +806,15 @@
     }
 
     function resetMemory() {
-      ['jarvis_chats', 'jarvis_tasks', 'jarvis_materials', 'jarvis_watchlist', 'jarvis_ma_logs'].forEach(k => localStorage.removeItem(k));
+      ['jarvis_chats', 'jarvis_tasks', 'jarvis_materials', 'jarvis_watchlist', 'jarvis_books', 'jarvis_ma_logs'].forEach(k => localStorage.removeItem(k));
       state.chats = [];
       state.tasks = [];
       state.materials = [];
       state.watchlist = [];
+      state.books = [];
       state.maLogs = [];
       initUI();
-      alert('Saved memory cleared for clean testing.');
+      alert('Saved memory cleared.');
     }
 
     function getRandomCue(mode) {
@@ -642,6 +827,7 @@
       localStorage.setItem('jarvis_tasks', JSON.stringify(state.tasks));
       localStorage.setItem('jarvis_materials', JSON.stringify(state.materials));
       localStorage.setItem('jarvis_watchlist', JSON.stringify(state.watchlist));
+      localStorage.setItem('jarvis_books', JSON.stringify(state.books));
       localStorage.setItem('jarvis_ma_logs', JSON.stringify(state.maLogs));
     }
 
@@ -650,7 +836,7 @@
       document.body.classList.toggle('night-mode', mode === 'night');
       applyTheme();
       updateModeBackground(mode);
-      document.getElementById('mode-title').textContent = MODE_TITLES[mode];
+      document.getElementById('mode-title').textContent = MODE_TITLES[mode] || 'Base Mode';
 
       const buttons = document.querySelectorAll('#mode-bar button');
       buttons.forEach(b => b.classList.remove('active'));
@@ -662,7 +848,8 @@
       }
 
       document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
-      document.getElementById('panel-' + mode).classList.add('active');
+      const targetPanel = document.getElementById('panel-' + mode);
+      if (targetPanel) targetPanel.classList.add('active');
     }
 
     function toggleAutoMode(btn) {
@@ -680,12 +867,14 @@
         detected = 'night';
       } else if (lower.includes('planning mode') || lower.includes('schedule') || lower.includes('gps') || lower.includes('task')) {
         detected = 'planning';
-      } else if (lower.includes('engineering mode') || lower.includes('material') || lower.includes('condense')) {
+      } else if (lower.includes('engineering mode') || lower.includes('material') || lower.includes('lathe') || lower.includes('fusion')) {
         detected = 'engineering';
-      } else if (lower.includes('library mode') || lower.includes('libary') || lower.includes('watchlist') || lower.includes('watch list') || lower.includes('book idea')) {
+      } else if (lower.includes('library mode') || lower.includes('libary') || lower.includes('watchlist') || lower.includes('watch list') || lower.includes('book')) {
         detected = 'library';
-      } else if (lower.includes('martial arts') || lower.includes('rest timer') || lower.includes('drill') || lower.includes('workout log')) {
+      } else if (lower.includes('martial arts') || lower.includes('capoeira') || lower.includes('rest timer') || lower.includes('drill')) {
         detected = 'martialArts';
+      } else if (lower.includes('offline index') || lower.includes('index mode')) {
+        detected = 'index';
       } else if (lower.includes('base mode') || lower.includes('normal mode')) {
         detected = 'base';
       }
@@ -693,6 +882,204 @@
       if (detected && detected !== state.mode) {
         setMode(detected);
       }
+    }
+
+    /* Planning Templates */
+    function runPlanningTemplate(type) {
+      const cue = getRandomCue('planning');
+      let reply = '';
+      if (type === 'mit') {
+        reply = `${cue} Top 3 Non-Negotiable MITs:\n1. [ ]\n2. [ ]\n3. [ ]\nTip: Keep the rest of the day light until these three are done.`;
+      } else if (type === 'morning') {
+        reply = `${cue} Morning Check-In:\n• Energy level (1–5):\n• Hard deadlines today:\n• Top 1 outcome for today:\n• Water & movement planned?`;
+      } else if (type === 'evening') {
+        reply = `${cue} Evening Shutdown Review:\n• Completed today:\n• Rollover to tomorrow:\n• One win:\n• Prep gear & workspace for tomorrow.`;
+      } else if (type === 'next2h') {
+        const list = state.tasks.slice(0, 3).map((t, i) => `${i + 1}. ${t}`).join('\n') || 'No tasks queued yet.';
+        reply = `${cue} Next 2 Hours Focus:\n${list}`;
+      }
+      state.chats.push({ role: 'ai', text: reply });
+      saveState();
+      renderChats();
+    }
+
+    function copyTasksMarkdown() {
+      const md = state.tasks.length
+        ? state.tasks.map(t => `- [ ] ${t}`).join('\n')
+        : '- [ ] (No tasks yet)';
+      if (navigator.clipboard) navigator.clipboard.writeText(md).catch(() => {});
+      state.chats.push({ role: 'ai', text: `Markdown checklist ready:\n${md}` });
+      saveState();
+      renderChats();
+    }
+
+    /* 3-Stage Watchlist + Book Page Tracker */
+    const WATCH_STAGES = ['To Watch', 'Going to Watch', 'Have Watched'];
+
+    function addWatchlistEntry(titleOverride, stageOverride) {
+      const input = document.getElementById('watch-input');
+      const select = document.getElementById('watch-stage-select');
+      const title = (titleOverride !== undefined ? titleOverride : input.value).trim();
+      const stage = stageOverride || (select ? select.value : 'To Watch');
+      if (!title) return;
+
+      const existing = state.watchlist.find(w => w.title.toLowerCase() === title.toLowerCase());
+      if (existing) {
+        existing.stage = stage;
+      } else {
+        state.watchlist.unshift({ title, stage });
+      }
+      if (titleOverride === undefined && input) input.value = '';
+      saveState();
+      renderWatchlist();
+    }
+
+    function cycleWatchStage(index) {
+      const item = state.watchlist[index];
+      if (!item) return;
+      const nextIdx = (WATCH_STAGES.indexOf(item.stage) + 1) % WATCH_STAGES.length;
+      item.stage = WATCH_STAGES[nextIdx];
+      saveState();
+      renderWatchlist();
+    }
+
+    function renderWatchlist() {
+      const ul = document.getElementById('watch-list');
+      if (!ul) return;
+      ul.innerHTML = '';
+      state.watchlist.forEach((item, i) => {
+        const li = document.createElement('li');
+        const left = document.createElement('span');
+        left.textContent = item.title;
+        const right = document.createElement('span');
+        right.style.display = 'flex';
+        right.style.gap = '6px';
+        right.style.alignItems = 'center';
+
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = item.stage;
+        badge.title = 'Tap to move stage';
+        badge.onclick = () => cycleWatchStage(i);
+
+        const delBtn = document.createElement('button');
+        delBtn.textContent = '✕';
+        delBtn.onclick = () => {
+          state.watchlist.splice(i, 1);
+          saveState();
+          renderWatchlist();
+        };
+
+        right.appendChild(badge);
+        right.appendChild(delBtn);
+        li.appendChild(left);
+        li.appendChild(right);
+        ul.appendChild(li);
+      });
+    }
+
+    function addOrUpdateBook(titleOverride, pageOverride, totalOverride) {
+      const tIn = document.getElementById('book-title-input');
+      const pIn = document.getElementById('book-page-input');
+      const totIn = document.getElementById('book-total-input');
+
+      const title = (titleOverride !== undefined ? titleOverride : tIn.value).trim();
+      const page = Number(pageOverride !== undefined ? pageOverride : pIn.value);
+      const totalRaw = Number(totalOverride !== undefined ? totalOverride : totIn.value);
+      if (!title) return;
+
+      const existing = state.books.find(b => b.title.toLowerCase() === title.toLowerCase());
+      if (existing) {
+        if (!Number.isNaN(page) && page >= 0) existing.page = page;
+        if (!Number.isNaN(totalRaw) && totalRaw > 0) existing.total = totalRaw;
+      } else {
+        state.books.unshift({
+          title,
+          page: Math.max(0, Number.isNaN(page) ? 0 : page),
+          total: totalRaw > 0 ? totalRaw : 0
+        });
+      }
+
+      if (titleOverride === undefined) {
+        tIn.value = '';
+        pIn.value = '';
+        totIn.value = '';
+      }
+      saveState();
+      renderBooks();
+    }
+
+    function renderBooks() {
+      const ul = document.getElementById('book-list');
+      if (!ul) return;
+      ul.innerHTML = '';
+      state.books.forEach((b, i) => {
+        const li = document.createElement('li');
+        li.style.flexDirection = 'column';
+        li.style.alignItems = 'stretch';
+
+        const top = document.createElement('div');
+        top.style.display = 'flex';
+        top.style.justifyContent = 'space-between';
+        top.style.alignItems = 'center';
+
+        const pct = b.total > 0 ? Math.min(100, Math.round((b.page / b.total) * 100)) : null;
+        const left = document.createElement('span');
+        left.textContent = b.total > 0
+          ? `${b.title} — p.${b.page}/${b.total} (${pct}%)`
+          : `${b.title} — p.${b.page}`;
+
+        const delBtn = document.createElement('button');
+        delBtn.textContent = '✕';
+        delBtn.onclick = () => {
+          state.books.splice(i, 1);
+          saveState();
+          renderBooks();
+        };
+
+        top.appendChild(left);
+        top.appendChild(delBtn);
+        li.appendChild(top);
+
+        if (pct !== null) {
+          const bar = document.createElement('div');
+          bar.className = 'progress-bar';
+          const fill = document.createElement('div');
+          fill.className = 'progress-fill';
+          fill.style.width = pct + '%';
+          bar.appendChild(fill);
+          li.appendChild(bar);
+        }
+
+        ul.appendChild(li);
+      });
+    }
+
+    function renderOfflineIndex() {
+      const q = (document.getElementById('index-search')?.value || '').toLowerCase().trim();
+      const sec = document.getElementById('index-section')?.value || 'all';
+      const ul = document.getElementById('index-list');
+      if (!ul) return;
+      ul.innerHTML = '';
+
+      OFFLINE_INDEX_ITEMS
+        .filter(item => (sec === 'all' || item.sec === sec) && (!q || item.text.toLowerCase().includes(q) || item.sec.toLowerCase().includes(q) || (item.tags || []).some(t => t.includes(q))))
+        .forEach(item => {
+          const li = document.createElement('li');
+          li.className = 'index-item';
+          const span = document.createElement('span');
+          span.textContent = item.text;
+          const badge = document.createElement('span');
+          badge.className = 'badge';
+          badge.textContent = item.sec;
+          li.appendChild(span);
+          li.appendChild(badge);
+          li.onclick = () => {
+            document.getElementById('chat-input').value = item.text;
+            document.getElementById('chat-input').focus();
+          };
+          ul.appendChild(li);
+        });
     }
 
     function inferTargetModeFromText(lower) {
@@ -718,19 +1105,15 @@
       const cue = getRandomCue(state.mode);
 
       if (targetMode === 'library') {
-        if (!state.watchlist.includes(cleaned)) {
-          state.watchlist.unshift(cleaned);
-          saveState();
-          if (document.getElementById('watch-list')) renderList('watchlist', 'watch-list');
-        }
-        return `${cue} Added "${cleaned}" to your Library watchlist.`;
+        addWatchlistEntry(cleaned, 'To Watch');
+        return `${cue} Added "${cleaned}" to your Library watchlist (To Watch).`;
       }
 
       if (targetMode === 'engineering') {
         if (!state.materials.includes(cleaned)) {
           state.materials.unshift(cleaned);
           saveState();
-          if (document.getElementById('mat-list')) renderList('materials', 'mat-list');
+          renderList('materials', 'mat-list');
         }
         return `${cue} Added "${cleaned}" to your Engineering materials.`;
       }
@@ -744,14 +1127,14 @@
           notes: 'Added via chat'
         });
         saveState();
-        if (document.getElementById('ma-log-list')) renderTrainingLogs();
+        renderTrainingLogs();
         return `${cue} Logged "${cleaned}" in your Martial Arts training log.`;
       }
 
       if (!state.tasks.includes(cleaned)) {
         state.tasks.unshift(cleaned);
         saveState();
-        if (document.getElementById('task-list')) renderList('tasks', 'task-list');
+        renderList('tasks', 'task-list');
       }
       return `${cue} Added "${cleaned}" to your Planning tasks.`;
     }
@@ -760,6 +1143,16 @@
       const text = rawText.trim();
       const lower = text.toLowerCase();
       const cue = getRandomCue(state.mode);
+
+      // Direct book page tracker command: "page 142 of Dune"
+      const pageMatch = text.match(/^(?:i\s+am\s+on\s+|log\s+)?page\s+(\d+)\s+(?:of|in)\s+(.+)$/i);
+      if (pageMatch) {
+        const pg = Number(pageMatch[1]);
+        const book = pageMatch[2].trim().replace(/[.!?]+$/, '');
+        addOrUpdateBook(book, pg);
+        return `${cue} Updated "${book}" to page ${pg} in your Library Book Tracker.`;
+      }
+
       const targetMode = inferTargetModeFromText(lower);
 
       const addMatch = text.match(
@@ -777,9 +1170,9 @@
       if (isCheckPrompt) {
         if (targetMode === 'library' || lower.includes('watch')) {
           if (!state.watchlist.length) return `${cue} Your Library watchlist is empty.`;
-          const match = state.watchlist.find(i => lower.includes(i.toLowerCase()));
-          if (match) return `${cue} Yes, "${match}" is on your Library watchlist.`;
-          return `${cue} On your Library watchlist: ${state.watchlist.join(', ')}.`;
+          const match = state.watchlist.find(i => lower.includes(i.title.toLowerCase()));
+          if (match) return `${cue} Yes, "${match.title}" is on your watchlist (${match.stage}).`;
+          return `${cue} On your Library watchlist: ${state.watchlist.map(w => `${w.title} [${w.stage}]`).join(', ')}.`;
         }
         if (targetMode === 'engineering') {
           if (!state.materials.length) return `${cue} Your Engineering materials list is empty.`;
@@ -820,18 +1213,16 @@
       const now = new Date();
 
       if (lower.includes('time')) {
-        const timeStr = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        return `${cue} It is ${timeStr}.`;
+        return `${cue} It is ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`;
       }
       if (lower.includes('date') || lower.includes('what day')) {
-        const dateStr = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-        return `${cue} Today is ${dateStr}.`;
+        return `${cue} Today is ${now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`;
       }
       if (/\b(hi|hello|hey|sup|yo)\b/.test(lower)) {
-        return `${cue} Hello. We are in ${MODE_TITLES[state.mode]}. What do you need?`;
+        return `${cue} Online in ${MODE_TITLES[state.mode]}. Tell me what you need, what to fix, or what to save.`;
       }
       if (lower.includes('who are you') || lower.includes('your name')) {
-        return `${cue} I am your local Jarvis dashboard running in your browser.`;
+        return `${cue} I am your local Jarvis cybernetic dashboard.`;
       }
 
       const mathMatch = lower.match(/(\d+(?:\.\d+)?)\s*([+\-*/x])\s*(\d+(?:\.\d+)?)/);
@@ -839,28 +1230,18 @@
         const a = parseFloat(mathMatch[1]);
         const op = mathMatch[2];
         const b = parseFloat(mathMatch[3]);
-        let res;
-        if (op === '+') res = a + b;
-        else if (op === '-') res = a - b;
-        else if (op === '*' || op === 'x') res = a * b;
-        else if (op === '/') res = b !== 0 ? a / b : 'undefined';
+        let res = op === '+' ? a + b : op === '-' ? a - b : (op === '*' || op === 'x') ? a * b : (b !== 0 ? a / b : 'undefined');
         return `${cue} ${a} ${op} ${b} equals ${res}.`;
       }
 
-      if (lower.includes('30 second') || lower.includes('30s')) {
-        startRestTimer(30);
-        return `${cue} Starting a 30 second rest timer.`;
-      }
-      if (lower.includes('60 second') || lower.includes('1 minute') || lower.includes('60s')) {
-        startRestTimer(60);
-        return `${cue} Starting a 60 second rest timer.`;
-      }
-      if (lower.includes('90 second') || lower.includes('90s')) {
-        startRestTimer(90);
-        return `${cue} Starting a 90 second rest timer.`;
-      }
+      if (lower.includes('30 second') || lower.includes('30s')) { startRestTimer(30); return `${cue} Starting a 30s rest timer.`; }
+      if (lower.includes('60 second') || lower.includes('1 minute') || lower.includes('60s')) { startRestTimer(60); return `${cue} Starting a 60s rest timer.`; }
+      if (lower.includes('90 second') || lower.includes('90s')) { startRestTimer(90); return `${cue} Starting a 90s rest timer.`; }
 
-      return `${cue} Offline mode active in ${MODE_TITLES[state.mode]}. Add an AI API key in Base Mode for open-ended answers, or ask for the time, date, math, lists, or a timer.`;
+      const naturalReply = resolveNaturalIntent(text);
+      if (naturalReply) return naturalReply;
+
+      return `${cue} Offline mode active in ${MODE_TITLES[state.mode]}. Try describing what you want to fix, plan, track, or watch—or open Offline Index.`;
     }
 
     async function askRealAI(text) {
@@ -868,15 +1249,13 @@
       const cleanKey = apiKey.trim();
       const modelId = 'gemini-helium';
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(cleanKey)}`;
-      const prompt = `You are a helpful, clear personal assistant in ${MODE_TITLES[state.mode]}. Begin your reply with "${cue}" and give accurate, concise answers.\n\nUser: ${text}`;
+      const prompt = `You are a helpful, concise assistant in ${MODE_TITLES[state.mode]}. Begin your reply with "${cue}" and give accurate, clear answers plus practical next steps the user can take.\n\nUser: ${text}`;
 
       try {
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: prompt }] }]
-          })
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] })
         });
         if (!res.ok) {
           let detail = '';
@@ -889,7 +1268,7 @@
         const data = await res.json();
         return data.candidates?.[0]?.content?.parts?.[0]?.text || `${cue} No response returned.`;
       } catch (err) {
-        return `${cue} API error (${err.message}). Check your key or try offline mode.`;
+        return `${cue} API error (${err.message}). Continuing in offline mode:\n${generateSmartReply(text)}`;
       }
     }
 
@@ -970,9 +1349,7 @@
       const idx = Number(document.getElementById('voice-select').value);
       const selectedVoice = Number.isInteger(idx) && voices[idx] ? voices[idx] : null;
 
-      try {
-        speechSynthesis.cancel();
-      } catch (_) {}
+      try { speechSynthesis.cancel(); } catch (_) {}
 
       const sentences = cleanFull.match(/[^.!?]+[.!?]*\s*/g) || [cleanFull];
       sentences.forEach((chunk) => {
@@ -982,26 +1359,16 @@
         if (selectedVoice) utter.voice = selectedVoice;
         utter.pitch = 1.25;
         utter.rate = 0.9;
-        try {
-          speechSynthesis.speak(utter);
-        } catch (_) {}
+        try { speechSynthesis.speak(utter); } catch (_) {}
       });
     }
 
-    let recognition = null;
-    let isListening = false;
-    let silenceTimer = null;
+    let recognition = null, isListening = false, silenceTimer = null;
 
     function toggleVoice() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        alert('Speech recognition is not supported in this browser.');
-        return;
-      }
-      if (isListening) {
-        recognition.stop();
-        return;
-      }
+      if (!SpeechRec) { alert('Speech recognition is not supported in this browser.'); return; }
+      if (isListening) { recognition.stop(); return; }
 
       recognition = new SpeechRec();
       recognition.continuous = true;
@@ -1012,7 +1379,7 @@
       recognition.onstart = () => {
         isListening = true;
         document.getElementById('mic-btn').classList.add('active');
-        document.getElementById('mic-status').textContent = 'State: LISTENING... take your time.';
+        document.getElementById('mic-status').textContent = 'HUD: LISTENING... take your time.';
       };
 
       recognition.onresult = (event) => {
@@ -1023,7 +1390,6 @@
           else interim += event.results[i][0].transcript;
         }
         document.getElementById('chat-input').value = (finalTranscript + interim).trim();
-
         silenceTimer = setTimeout(() => {
           recognition.stop();
           if (document.getElementById('chat-input').value.trim()) sendMessage();
@@ -1034,7 +1400,7 @@
         isListening = false;
         clearTimeout(silenceTimer);
         document.getElementById('mic-btn').classList.remove('active');
-        document.getElementById('mic-status').textContent = 'State: IDLE. Waits 4 seconds of silence so you never get cut off.';
+        document.getElementById('mic-status').textContent = 'HUD: READY · Natural intent matcher active · 4s silence buffer.';
       };
 
       recognition.start();
@@ -1058,6 +1424,7 @@
 
     function renderList(key, listId) {
       const ul = document.getElementById(listId);
+      if (!ul) return;
       ul.innerHTML = '';
       state[key].forEach((text, i) => {
         const li = document.createElement('li');
@@ -1094,6 +1461,7 @@
 
     function renderTrainingLogs() {
       const ul = document.getElementById('ma-log-list');
+      if (!ul) return;
       ul.innerHTML = '';
       state.maLogs.forEach((e, i) => {
         const li = document.createElement('li');
@@ -1112,8 +1480,7 @@
       });
     }
 
-    let restInterval = null;
-    let audioCtx = null;
+    let restInterval = null, audioCtx = null;
 
     function playRestBeep() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1165,9 +1532,8 @@
       const reader = new FileReader();
       reader.onload = e => {
         const data = JSON.parse(e.target.result);
-        ['chats', 'tasks', 'materials', 'watchlist', 'maLogs'].forEach(k => {
-          if (data[k]) state[k] = data[k];
-        });
+        ['chats', 'tasks', 'materials', 'books', 'maLogs'].forEach(k => { if (data[k]) state[k] = data[k]; });
+        if (data.watchlist) state.watchlist = normalizeWatchlist(data.watchlist);
         saveState();
         initUI();
       };
@@ -1179,87 +1545,49 @@
     const TOTAL_FRAMES = 160;
 
     const ACTION_GROUPS = {
-      walk: [
-        'shime1_1.png', 'shime1_2.png', 'shime1_3.png', 'shime1_4.png',
-        'shime1_5.png', 'shime1_6.png', 'shime1_7.png', 'shime1_8.png',
-        'shime1.png', 'shime2.png', 'shime2a.png', 'shime3.png', 'shime3a.png'
-      ],
-      climb: [
-        'shime20.png', 'shime20a.png', 'shime21.png', 'shime21a.png',
-        'shime22.png', 'shime22a.png'
-      ],
-      sit: [
-        'shime30.png', 'shime30a.png', 'shime30b.png',
-        'shime34.png', 'shime34a.png', 'shime35.png', 'shime35a.png'
-      ],
-      tea: [
-        'shime41.png', 'shime41a.png', 'shime41b.png', 'shime41c.png', 'shime41d.png'
-      ],
-      lay: [
-        'shime30.png', 'shime30a.png', 'shime30b.png',
-        'shime33a.png', 'shime33b.png', 'shime33c.png', 'shime33d.png', 'shime33e.png',
-        'shime33f.png', 'shime33g.png', 'shime33h.png', 'shime33i.png', 'shime33j.png', 'shime33k.png', 'shime33l.png'
-      ],
-      fall: [
-        'shime14a_1.png', 'shime15.png', 'shime16.png', 'shime17.png',
-        'shime18.png', 'shime18a.png', 'shime19.png', 'shime19a.png'
-      ],
-      drag: [
-        'shime15.png', 'shime16.png', 'shime17.png', 'shime18.png'
-      ]
+      walk: ['shime1_1.png', 'shime1_2.png', 'shime1_3.png', 'shime1_4.png', 'shime1_5.png', 'shime1_6.png', 'shime1_7.png', 'shime1_8.png', 'shime1.png', 'shime2.png', 'shime2a.png', 'shime3.png', 'shime3a.png'],
+      climb: ['shime20.png', 'shime20a.png', 'shime21.png', 'shime21a.png', 'shime22.png', 'shime22a.png'],
+      sit: ['shime30.png', 'shime30a.png', 'shime30b.png', 'shime34.png', 'shime34a.png', 'shime35.png', 'shime35a.png'],
+      tea: ['shime41.png', 'shime41a.png', 'shime41b.png', 'shime41c.png', 'shime41d.png'],
+      lay: ['shime30.png', 'shime30a.png', 'shime30b.png', 'shime33a.png', 'shime33b.png', 'shime33c.png', 'shime33d.png', 'shime33e.png', 'shime33f.png', 'shime33g.png', 'shime33h.png', 'shime33i.png', 'shime33j.png', 'shime33k.png', 'shime33l.png'],
+      fall: ['shime14a_1.png', 'shime15.png', 'shime16.png', 'shime17.png', 'shime18.png', 'shime18a.png', 'shime19.png', 'shime19a.png'],
+      drag: ['shime15.png', 'shime16.png', 'shime17.png', 'shime18.png']
     };
 
     const allFallbackFrames = [
-      'shime1_1.png', 'shime1_2.png', 'shime1_3.png', 'shime1_4.png',
-      'shime1_5.png', 'shime1_6.png', 'shime1_7.png', 'shime1_8.png',
+      'shime1_1.png', 'shime1_2.png', 'shime1_3.png', 'shime1_4.png', 'shime1_5.png', 'shime1_6.png', 'shime1_7.png', 'shime1_8.png',
       'shime12a.png', 'shime12b.png', 'shime13_1.png', 'shime14_1.png', 'shime14a_1.png',
       'shime25a4.png', 'shime25a5.png', 'shime25a6.png', 'shime25a7.png', 'shime25a8.png', 'shime25a9.png',
-      'shime33a.png', 'shime33b.png', 'shime33c.png', 'shime33d.png', 'shime33e.png',
-      'shime33f.png', 'shime33g.png', 'shime33h.png', 'shime33i.png', 'shime33j.png', 'shime33k.png', 'shime33l.png',
+      'shime33a.png', 'shime33b.png', 'shime33c.png', 'shime33d.png', 'shime33e.png', 'shime33f.png', 'shime33g.png', 'shime33h.png', 'shime33i.png', 'shime33j.png', 'shime33k.png', 'shime33l.png',
       'shime41a.png', 'shime41b.png', 'shime41c.png', 'shime41d.png'
     ];
-    for (let i = 1; i <= TOTAL_FRAMES; i++) {
-      allFallbackFrames.push(`shime${i}.png`);
-    }
+    for (let i = 1; i <= TOTAL_FRAMES; i++) allFallbackFrames.push(`shime${i}.png`);
 
     function resolveFramePath(entry) {
-      if (typeof entry === 'string') {
-        return entry.includes('/') ? entry : `${SPRITE_BASE_PATH}/${entry}`;
-      }
-      return `${SPRITE_BASE_PATH}/shime${entry}.png`;
+      return entry.includes('/') ? entry : `${SPRITE_BASE_PATH}/${entry}`;
     }
 
     function getActionFrames(actionName) {
       const entries = ACTION_GROUPS[actionName] || [];
-      const list = entries.map(resolveFramePath);
-      return list.length ? list : allFallbackFrames.map(resolveFramePath);
+      return entries.length ? entries.map(resolveFramePath) : allFallbackFrames.map(resolveFramePath);
     }
 
     let posX = 20, posY = 8, vx = 5, vy = 0;
-    let stateAction = 'walk';
-    let actionFrames = getActionFrames('walk');
+    let stateAction = 'walk', actionFrames = getActionFrames('walk');
     let subFrameIdx = 0, ticksInState = 0, globalErrors = 0;
     let isDragging = false, dragOffsetX = 0, dragOffsetY = 0;
     let downClientX = 0, downClientY = 0, movedDuringPress = false;
     let singleTapTimer = null;
 
     function getBounds() {
-      const w = sprite.offsetWidth || 80;
-      const h = sprite.offsetHeight || 96;
-      return {
-        minX: 4,
-        maxX: Math.max(20, window.innerWidth - w - 4),
-        minY: 8,
-        maxY: Math.max(80, window.innerHeight - h - 12)
-      };
+      const w = sprite.offsetWidth || 80, h = sprite.offsetHeight || 96;
+      return { minX: 4, maxX: Math.max(20, window.innerWidth - w - 4), minY: 8, maxY: Math.max(80, window.innerHeight - h - 12) };
     }
 
     function clampPosition() {
       const b = getBounds();
-      if (posX < b.minX) posX = b.minX;
-      if (posX > b.maxX) posX = b.maxX;
-      if (posY < b.minY) posY = b.minY;
-      if (posY > b.maxY) posY = b.maxY;
+      posX = Math.max(b.minX, Math.min(b.maxX, posX));
+      posY = Math.max(b.minY, Math.min(b.maxY, posY));
     }
 
     function applySpritePosition() {
@@ -1267,43 +1595,25 @@
       sprite.style.bottom = posY + 'px';
     }
 
-    window.addEventListener('resize', () => {
-      clampPosition();
-      applySpritePosition();
-    });
+    window.addEventListener('resize', () => { clampPosition(); applySpritePosition(); });
 
     function switchAction(nextAction) {
       stateAction = nextAction;
       ticksInState = 0;
       subFrameIdx = 0;
-
-      if (nextAction === 'climbRight' || nextAction === 'climbLeft') {
-        actionFrames = getActionFrames('climb');
-      } else {
-        actionFrames = getActionFrames(nextAction);
-      }
-      if (actionFrames.length) {
-        sprite.src = actionFrames[0];
-      }
-    }
-
-    function triggerSingleTapAnimation() {
-      switchAction('tea');
-    }
-
-    function triggerDoubleTapAnimation() {
-      switchAction('lay');
+      actionFrames = getActionFrames((nextAction === 'climbRight' || nextAction === 'climbLeft') ? 'climb' : nextAction);
+      if (actionFrames.length) sprite.src = actionFrames[0];
     }
 
     function handleSpriteTap() {
       if (singleTapTimer) {
         clearTimeout(singleTapTimer);
         singleTapTimer = null;
-        triggerDoubleTapAnimation();
+        switchAction('lay');
       } else {
         singleTapTimer = setTimeout(() => {
           singleTapTimer = null;
-          triggerSingleTapAnimation();
+          switchAction('tea');
         }, 350);
       }
     }
@@ -1316,30 +1626,21 @@
       downClientX = e.clientX;
       downClientY = e.clientY;
       sprite.classList.add('dragging');
-      if (sprite.setPointerCapture) {
-        try { sprite.setPointerCapture(e.pointerId); } catch (_) {}
-      }
-
-      const pointerBottomY = window.innerHeight - e.clientY;
+      if (sprite.setPointerCapture) { try { sprite.setPointerCapture(e.pointerId); } catch (_) {} }
       dragOffsetX = e.clientX - posX;
-      dragOffsetY = pointerBottomY - posY;
+      dragOffsetY = (window.innerHeight - e.clientY) - posY;
     });
 
     sprite.addEventListener('pointermove', (e) => {
       if (!isDragging) return;
       e.preventDefault();
-      const dx = e.clientX - downClientX;
-      const dy = e.clientY - downClientY;
-      if (Math.hypot(dx, dy) > 6) {
-        if (!movedDuringPress) {
-          movedDuringPress = true;
-          switchAction('drag');
-        }
+      if (Math.hypot(e.clientX - downClientX, e.clientY - downClientY) > 6 && !movedDuringPress) {
+        movedDuringPress = true;
+        switchAction('drag');
       }
       if (movedDuringPress) {
-        const pointerBottomY = window.innerHeight - e.clientY;
         posX = e.clientX - dragOffsetX;
-        posY = pointerBottomY - dragOffsetY;
+        posY = (window.innerHeight - e.clientY) - dragOffsetY;
         clampPosition();
         applySpritePosition();
       }
@@ -1352,20 +1653,10 @@
       if (e && e.pointerId !== undefined && sprite.releasePointerCapture) {
         try { sprite.releasePointerCapture(e.pointerId); } catch (_) {}
       }
-
-      if (!movedDuringPress) {
-        handleSpriteTap();
-        return;
-      }
-
+      if (!movedDuringPress) { handleSpriteTap(); return; }
       clampPosition();
-      if (posY > 12) {
-        vy = 0;
-        switchAction('fall');
-      } else {
-        posY = 8;
-        switchAction('walk');
-      }
+      if (posY > 12) { vy = 0; switchAction('fall'); }
+      else { posY = 8; switchAction('walk'); }
       applySpritePosition();
     }
 
@@ -1375,10 +1666,7 @@
 
     sprite.onerror = () => {
       globalErrors++;
-      if (globalErrors >= TOTAL_FRAMES * 2) {
-        sprite.style.display = 'none';
-        return;
-      }
+      if (globalErrors >= TOTAL_FRAMES * 2) { sprite.style.display = 'none'; return; }
       if (actionFrames.length > 1) {
         actionFrames.splice(subFrameIdx, 1);
         subFrameIdx = subFrameIdx % Math.max(1, actionFrames.length);
@@ -1391,67 +1679,34 @@
 
     setInterval(() => {
       if (sprite.style.display === 'none' || actionFrames.length === 0) return;
-
       const b = getBounds();
       ticksInState++;
 
       if (!isDragging) {
         if (stateAction === 'walk') {
-          posX += vx;
-          posY = b.minY;
+          posX += vx; posY = b.minY;
           sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-
-          if (posX >= b.maxX) {
-            posX = b.maxX;
-            switchAction('climbRight');
-            vy = 5;
-          } else if (posX <= b.minX) {
-            posX = b.minX;
-            switchAction('climbLeft');
-            vy = 5;
-          } else if (ticksInState > 28 && Math.random() < 0.08) {
-            switchAction('sit');
-          }
-        } else if (stateAction === 'sit') {
+          if (posX >= b.maxX) { posX = b.maxX; switchAction('climbRight'); vy = 5; }
+          else if (posX <= b.minX) { posX = b.minX; switchAction('climbLeft'); vy = 5; }
+          else if (ticksInState > 28 && Math.random() < 0.08) switchAction('sit');
+        } else if (stateAction === 'sit' || stateAction === 'tea') {
           sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-          if (ticksInState >= 18) {
-            switchAction('walk');
-          }
-        } else if (stateAction === 'tea') {
-          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-          if (ticksInState >= 16) {
-            switchAction('walk');
-          }
+          if (ticksInState >= 16) switchAction('walk');
         } else if (stateAction === 'lay') {
           posY = b.minY;
           sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-          if (ticksInState >= 28) {
-            switchAction('walk');
-          }
+          if (ticksInState >= 28) switchAction('walk');
         } else if (stateAction === 'climbRight') {
-          posY += vy;
-          sprite.style.transform = 'rotate(-90deg)';
-          if (posY >= b.maxY) {
-            switchAction('fall');
-            vx = -4;
-          }
+          posY += vy; sprite.style.transform = 'rotate(-90deg)';
+          if (posY >= b.maxY) { switchAction('fall'); vx = -4; }
         } else if (stateAction === 'climbLeft') {
-          posY += vy;
-          sprite.style.transform = 'rotate(90deg)';
-          if (posY >= b.maxY) {
-            switchAction('fall');
-            vx = 4;
-          }
+          posY += vy; sprite.style.transform = 'rotate(90deg)';
+          if (posY >= b.maxY) { switchAction('fall'); vx = 4; }
         } else if (stateAction === 'fall') {
-          posY -= 11;
-          posX += vx;
+          posY -= 11; posX += vx;
           sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-          if (posX < b.minX) posX = b.minX;
-          if (posX > b.maxX) posX = b.maxX;
-          if (posY <= b.minY) {
-            posY = b.minY;
-            switchAction('walk');
-          }
+          posX = Math.max(b.minX, Math.min(b.maxX, posX));
+          if (posY <= b.minY) { posY = b.minY; switchAction('walk'); }
         }
       } else if (movedDuringPress) {
         sprite.style.transform = 'scale(1.06)';
@@ -1468,8 +1723,10 @@
       renderChats();
       renderList('tasks', 'task-list');
       renderList('materials', 'mat-list');
-      renderList('watchlist', 'watch-list');
+      renderWatchlist();
+      renderBooks();
       renderTrainingLogs();
+      renderOfflineIndex();
     }
     initUI();
   </script>
