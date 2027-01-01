@@ -1,8 +1,15 @@
 """Upgrade an actual 41fda1b (v1) install to this checkout on the same origin."""
-import functools,json,subprocess,tempfile,threading
+import functools,json,subprocess,tempfile,threading,time
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+
+# page.wait_for_function counts a promise as true straight away, so cache checks must be polled here.
+def wait_until(page,promise,seconds=30):
+  end=time.monotonic()+seconds
+  while not page.evaluate(promise):
+    assert time.monotonic()<end,f'never became true: {promise}'
+    page.wait_for_timeout(50)
 
 root=Path.cwd()
 with tempfile.TemporaryDirectory() as tmp:
@@ -32,8 +39,16 @@ with tempfile.TemporaryDirectory() as tmp:
       }""")
       active[0]=str(root)
       page.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update())')
-      page.wait_for_function("caches.has('cyn-dashboard-v6')",timeout=30000)
-      page.wait_for_function("caches.keys().then(k=>!k.includes('cyn-dashboard-v1'))",timeout=30000)
+      wait_until(page,"navigator.serviceWorker.getRegistration().then(async r=>await caches.has('cyn-dashboard-v7')&&!r.installing&&!r.waiting&&r.active.state==='activated')")
+      # The internet drops right after the update, before the new version has saved any image.
+      assert not page.evaluate("caches.open('cyn-dashboard-v7').then(c=>c.match('sprites/shime1.png')).then(Boolean)")
+      def offline_reload():
+        ctx.set_offline(True);page.reload();page.wait_for_function("typeof sending !== 'undefined'")
+        assert page.evaluate("new Promise(d=>{const i=new Image();i.onload=()=>d(true);i.onerror=()=>d(false);i.src='sprites/shime1.png'})"),'no sprite offline'
+        page.locator('#chat-input').fill('what do you know about my bike')
+        page.locator('#chat-input').press('Enter')
+        assert 'blue' in page.locator('.msg.ai').last.text_content()
+      offline_reload();ctx.set_offline(False)
       page.reload();page.wait_for_function("typeof sending !== 'undefined'")
       state=page.evaluate('JSON.parse(JSON.stringify(state))')
       assert state['facts'][0]['text']=='my bike is blue'
@@ -41,12 +56,12 @@ with tempfile.TemporaryDirectory() as tmp:
       assert state['books'][0]['page']==42
       assert state['watchlist']==[{'title':'Legacy Movie','stage':'To Watch'}]
       for file in ['styles.css',*['js/'+p.name for p in (root/'js').glob('*.js')]]:
-        assert page.evaluate("(file)=>caches.open('cyn-dashboard-v6').then(c=>c.match(file).then(Boolean))",file),file
-      ctx.set_offline(True);page.reload();page.wait_for_timeout(200)
-      page.locator('#chat-input').fill('what do you know about my bike')
-      page.locator('#chat-input').press('Enter')
-      assert 'blue' in page.locator('.msg.ai').last.text_content()
+        assert page.evaluate("(file)=>caches.open('cyn-dashboard-v7').then(c=>c.match(file).then(Boolean))",file),file
+      # The old copy goes only once every image is saved again.
+      wait_until(page,"caches.keys().then(k=>!k.includes('cyn-dashboard-v1'))")
+      assert page.evaluate("caches.open('cyn-dashboard-v7').then(c=>c.match('sprites/shime33l.png')).then(Boolean)")
+      offline_reload()
       assert not errors,errors
-      print('PASS: actual main 41fda1b v1 -> v6 update; facts, tasks, books and string watchlist preserved; all CSS/JS cached; offline reload; 0 page errors')
+      print('PASS: actual main 41fda1b v1 -> v7 update; facts, tasks, books and string watchlist preserved; all CSS/JS cached; offline reload right after the update and again later; 0 page errors')
       b.close()
   finally: server.shutdown()

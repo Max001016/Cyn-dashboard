@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {clockKind,asksToStartTimer,spellDuration,calculate,timerSeconds,explicitTarget,normalizeText}=require('../js/commands.js');
+const {trailingAdd,listNamed,repairWatchlist,clockKind,asksToStartTimer,spellDuration,calculate,timerSeconds,explicitTarget,normalizeText}=require('../js/commands.js');
 const data=require('../js/data.js');
 const brain=require('../js/brain.js');
 const {buildContents}=require('../js/ai.js');
@@ -115,4 +115,32 @@ test('cloud provenance survives backup validation; legacy and malformed flags st
     {role:'user',text:'legacy'},
     {role:'user',text:'not a boolean'}
   ]);
+});
+
+test('a request after the name is not part of the name',() => {
+  for (const [said,item,target,stage] of [
+    ['Spider-Man: Brand New Day, add to my watch list','Spider-Man: Brand New Day','watchlist',undefined],
+    ['I want to watch Spider-Man: Brand New Day, add it to my watch list','Spider-Man: Brand New Day','watchlist',undefined],
+    ['add Spider-Man: Brand New Day add to watch list','Spider-Man: Brand New Day','watchlist',undefined],
+    ['Steven Universe add to my watched list','Steven Universe','watchlist','Have Watched'],
+    ['Steven Universe, put it in my already watched list','Steven Universe','watchlist','Have Watched'],
+    ['I already watched Steven Universe, add it to my watched list','Steven Universe','watchlist','Have Watched'],
+    ['I need to buy milk, add it to my shopping list','milk','planning',undefined]]) {
+    const got=trailingAdd(said);
+    assert.deepEqual([got.item,got.target,got.stage],[item,target,stage],said);
+  }
+  for (const said of ['what should I put on my watch list','don\'t add to my watch list','add Arrival to my watchlist','add milk and add eggs to my tasks','I love Dune, add it to my watch list','Dune'])
+    assert.equal(trailingAdd(said),null,said);
+});
+test('each stage of the watchlist can be named',() => {
+  for (const name of ['watched list','already watched list','already watched','have watched','stuff that was already watched','stuff I\'ve already watched','shows I have seen']) assert.equal(listNamed(name).stage,'Have Watched',name);
+  assert.equal(listNamed('going to watch list').stage,'Going to Watch');
+  assert.equal(listNamed('to watch list').stage,'To Watch');
+  assert.deepEqual([listNamed('watch list').target,listNamed('watch list').stage],['watchlist',undefined]);
+});
+test('titles saved with the request in them are repaired, others are untouched',() => {
+  const good=[{title:'The Ones to Watch',stage:'To Watch'},{title:'Dune',stage:'Going to Watch'}];
+  assert.deepEqual(repairWatchlist(good),good);
+  assert.deepEqual(repairWatchlist([{title:'Steven Universe Add to My Watched List',stage:'To Watch'},{title:'Spider-Man: Brand New Day Add to My Watch List',stage:'Going to Watch'},{title:'Dune add to watch list',stage:'To Watch'},good[1]]),
+    [{title:'Steven Universe',stage:'Have Watched'},{title:'Spider-Man: Brand New Day',stage:'Going to Watch'},good[1]]);
 });

@@ -2,9 +2,9 @@
    Pages and scripts: newest version when online, saved copy when offline.
    Images: saved copy first. If you replace an image but keep its name, bump VERSION. */
 const PREFIX = 'cyn-dashboard-';
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = PREFIX + VERSION;
-const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/persona.js', 'js/device-ai.js', 'js/ai.js', 'js/app.js', 'js/mascot.js', 'js/boot.js'];
+const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/persona.js', 'js/device-ai.js', 'js/ai.js', 'js/app.js', 'js/voice.js', 'js/mascot.js', 'js/boot.js'];
 const NETWORK_WAIT_MS = 4000;
 
 self.addEventListener('install', (event) => {
@@ -15,13 +15,9 @@ self.addEventListener('install', (event) => {
   );
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
+/* Older saved copies stay until the new images are saved (see saveImages). Deleting them here
+   left her without images or scripts when the internet dropped right after an update. */
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 /* The page sends the images it uses, so the list lives in one place (index.html). */
 self.addEventListener('message', (event) => {
@@ -31,10 +27,22 @@ self.addEventListener('message', (event) => {
 
 async function saveImages(urls) {
   const cache = await caches.open(CACHE);
+  let online = true;
   for (const url of urls) {
     if (await cache.match(url)) continue;
-    try { await cache.add(url); } catch (_) { /* one missing image must not stop the rest */ }
+    try {
+      const res = await fetch(url);
+      if (res.ok) await cache.put(url, res);
+    } catch (_) { online = false; } /* one failed image must not stop the rest */
   }
+  if (online) await deleteOlderCaches();
+}
+
+/* Only older ones: a newer version may be installing while this one is still running. */
+async function deleteOlderCaches() {
+  const number = (name) => Number(name.slice(PREFIX.length + 1));
+  const older = (await caches.keys()).filter((k) => k.startsWith(PREFIX + 'v') && number(k) < number(CACHE));
+  await Promise.all(older.map((k) => caches.delete(k)));
 }
 
 async function networkFirst(request) {
@@ -59,7 +67,12 @@ async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
   const saved = await cache.match(request);
   if (saved) return saved;
-  const res = await fetch(request);
+  let res;
+  try { res = await fetch(request); } catch (error) {
+    const older = await caches.match(request); // offline before the new images were saved
+    if (older) return older;
+    throw error;
+  }
   if (res.ok) cache.put(request, res.clone());
   return res;
 }

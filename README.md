@@ -38,7 +38,8 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 - `js/device-ai.js`: optional language model that runs on the device; downloads, loads and asks it.
 - `vendor/wllama/`: the engine for it (wllama 4.1.0, MIT, unmodified). Keep both files at the same version.
 - `js/timer.js`: deadline-based rest timer.
-- `js/app.js`: lists, mode controls, voice controls and rendering.
+- `js/app.js`: lists, mode controls, her speaking voice and rendering.
+- `js/voice.js`: the microphone.
 - `js/mascot.js`: original Cyn sprite movement and interaction.
   She climbs upright, falls, lands once, and now and then stops for her cup or a lie-down.
   Tap her for the cup, double-tap for the lie-down, drag to move her.

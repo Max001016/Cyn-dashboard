@@ -4,6 +4,7 @@
        left wall, so they are mirrored for the right wall and never rotated. */
     const ACTION_GROUPS = {
       walk: ['1', '2', '2a', '1', '3', '3a'],
+      stand: ['1'],
       sit: ['11', '11', '15', '16', '15', '17', '15', '15'],
       climb: ['14', '14_1', '12', '12a', '12b', '13', '13_1', '14a', '14a_1'],
       fall: ['4', '4a'],
@@ -12,10 +13,14 @@
       // Standing with her cup, a sip that leaks straight out, then a pleased face.
       tea: ['91', '92', '91', '93', '91', '94', '95', '96', '97', '96', '97', '95', '98', '93', '99', '99'],
       // On her tummy, kicking her feet and playing with two little figures.
-      lay: ['50', '51', '52', '53', '54', '55', '56', '57', '58', '59', '60', '61', '60', '61', '62', '63', '64', '64']
+      lay: ['50', '51', '52', '53', '54', '55', '56', '57', '58', '59', '60', '61', '60', '61', '62', '63', '64', '64'],
+      // A little projector on her arm draws a hologram of somebody beside her.
+      hologram: ['42', '42a', '43', '44', '45', '46', '46a', '46', '46a', '46', '46a', '46', '46a', '45', '44', '43', '42a', '42'],
+      // She floats, spins a tiny planet, then crushes it.
+      planet: ['30', '30a', '30b', '31', '32', '33', '33a', '33b', '33c', '33d', '33e', '33f', '33g', '33a', '33b', '33c', '33d', '33e', '33f', '33g', '33h', '33i', '33j', '33k', '33l', '31', '30b', '30a', '30']
     };
     // These play through a fixed number of times; the others repeat until something happens.
-    const PLAYS = { land: 1, sit: 2, tea: 1, lay: 3 };
+    const PLAYS = { land: 1, sit: 2, tea: 1, lay: 3, hologram: 1, planet: 1 };
 
     function getActionFrames(actionName) {
       return ACTION_GROUPS[actionName].map(name => `${SPRITE_BASE_PATH}/shime${name}.png`);
@@ -31,13 +36,35 @@
     let posX = 20, posY = GROUND, vx = 5, vy = 0;
     let stateAction = 'walk', actionFrames = getActionFrames('walk');
     let subFrameIdx = 0, ticksInState = 0, globalErrors = 0, playsLeft = 0;
-    let restAfterLanding = '', nextRest = 'tea', ticksUntilRest = restDelay();
+    let restAfterLanding = '', afterPause = '', plan = '', lastDone = '', stepsLeft = 20, climbTop = 0;
     let isDragging = false, dragOffsetX = 0, dragOffsetY = 0;
     let downClientX = 0, downClientY = 0, movedDuringPress = false;
     let singleTapTimer = null;
 
-    /* A quiet rest once every 40 to 80 seconds or so, at the next moment she is out on the floor. */
-    function restDelay() { return 180 + Math.floor(Math.random() * 180); }
+    /* What she does at the end of each walk. Higher numbers come up more often, and nothing comes
+       up twice in a row. "turn" strolls back the other way; "climb" walks on to the wall ahead. */
+    const PLANS = { turn: 4, climb: 3, tea: 3, lay: 2, hologram: 2, planet: 2, sit: 2 };
+    function pickPlan() {
+      const names = Object.keys(PLANS).filter(name => name !== plan && name !== lastDone);
+      let roll = Math.random() * names.reduce((sum, name) => sum + PLANS[name], 0);
+      return names.find(name => (roll -= PLANS[name]) < 0) || names[0];
+    }
+    function planWalk() {
+      plan = pickPlan();
+      if (plan !== 'turn') lastDone = plan;
+      stepsLeft = 10 + Math.floor(Math.random() * 35); // about 2 to 10 seconds
+    }
+
+    planWalk();
+
+    /* Between one action and the next she stands still for 1 to 10 seconds. */
+    const PAUSE_SECONDS = { min: 1, max: 10 };
+    function pauseThen(action) {
+      const { min, max } = PAUSE_SECONDS, seconds = min + Math.random() * (max - min);
+      switchAction('stand');
+      afterPause = action;
+      playsLeft = Math.round(seconds * 1000 / TICK_MS);
+    }
 
     function getBounds() {
       const w = sprite.offsetWidth || 80, h = sprite.offsetHeight || 96;
@@ -73,13 +100,17 @@
       subFrameIdx = 0;
       playsLeft = PLAYS[nextAction] || 0;
       actionFrames = getActionFrames(isClimbing() ? 'climb' : nextAction);
-      if (isClimbing()) posX = wallX();
+      if (isClimbing()) {
+        posX = wallX();
+        const { minY, maxY } = getBounds();
+        climbTop = minY + (maxY - minY) * (0.35 + Math.random() * 0.65); // not always to the top
+      }
+      if (nextAction === 'walk') planWalk();
       if (nextAction === 'fall') vy = 0;
       sprite.src = actionFrames[0];
     }
     /* Resting happens on the floor. In the air or on a wall she drops first. */
     function rest(action) {
-      ticksUntilRest = restDelay();
       if (posY > GROUND) {
         restAfterLanding = action;
         if (stateAction !== 'fall') { clampToRoom(); switchAction('fall'); }
@@ -164,16 +195,14 @@
       const b = getBounds(), action = stateAction;
       if (action === 'walk') {
         posX += vx; posY = b.minY;
-        if (posX >= b.maxX) switchAction('climbRight');
-        else if (posX <= b.minX) switchAction('climbLeft');
-        else if (ticksUntilRest <= 0 && ticksInState > 10) {
-          rest(nextRest);
-          nextRest = nextRest === 'tea' ? 'lay' : 'tea';
-        } else if (ticksInState > 28 && Math.random() < 0.04) switchAction('sit');
+        const atWall = vx > 0 ? posX >= b.maxX : posX <= b.minX;
+        if (atWall && plan === 'climb') { clampToRoom(); pauseThen(vx > 0 ? 'climbRight' : 'climbLeft'); }
+        else if (atWall) { clampToRoom(); vx = -vx; }
+        else if (--stepsLeft <= 0 && plan !== 'climb') pauseThen(plan);
       } else if (isClimbing()) {
         posY += 5;
-        if (posY >= b.maxY) {
-          posY = b.maxY;
+        if (posY >= Math.min(climbTop, b.maxY)) {
+          posY = Math.min(posY, b.maxY);
           vx = action === 'climbRight' ? -5 : 5;
           clampToRoom();
           switchAction('fall');
@@ -188,16 +217,22 @@
       }
     }
     function finishAction() {
-      const next = stateAction === 'land' && restAfterLanding ? restAfterLanding : 'walk';
+      if (stateAction === 'stand') {
+        if (afterPause === 'turn') vx = -vx;
+        switchAction(afterPause === 'turn' ? 'walk' : afterPause);
+      } else if (stateAction === 'land' && restAfterLanding) {
+        switchAction(restAfterLanding); // asked for by a tap, so no waiting
+      } else {
+        // After a rest she may wander off either way. After a climb she walks away from the wall.
+        pauseThen(stateAction !== 'land' && Math.random() < 0.5 ? 'turn' : 'walk');
+      }
       restAfterLanding = '';
-      switchAction(next);
     }
     function tickSprite() {
       if (sprite.style.display === 'none') return;
       if (isDragging && !movedDuringPress) return;
       const before = stateAction;
       ticksInState++;
-      ticksUntilRest--;
       if (!isDragging) moveSprite();
       // A new action shows its first picture for a full step before moving on.
       if (stateAction === before) {

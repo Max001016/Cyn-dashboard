@@ -19,7 +19,7 @@ try:
     page.goto(f'http://127.0.0.1:{server.server_port}/');page.wait_for_load_state('networkidle')
     page.evaluate('navigator.serviceWorker.ready.then(()=>1)')
     assert 'unavailable' not in page.locator('#storage-status').text_content()
-    page.wait_for_function("caches.match('sprites/shime64.png').then(Boolean)")
+    page.evaluate("""async()=>{for(let i=0;i<300;i++){if(await caches.match('sprites/shime64.png'))return;await new Promise(r=>setTimeout(r,100))}throw Error('images never saved')}""")
     def run(n):
       return page.evaluate('''n=>Array.from({length:n},()=>{tickSprite();return {a:stateAction,x:posX,y:posY,vx,t:sprite.style.transform,f:sprite.src.match(/shime(.*)\\.png/)[1]}})''',n)
     def shot(name):
@@ -30,16 +30,18 @@ try:
       for s in steps:
         if not order or order[-1]!=s['a']:order.append(s['a'])
       return order
+    # As the page opens, before the test touches anything.
+    assert set(s['a'] for s in run(600))-{'walk','stand'},'she does something by herself after opening'
     for start,wall,right in [(5,'climbRight',True),(-5,'climbLeft',False)]:
-      page.evaluate("v=>{posX=150;posY=GROUND;vx=v;ticksUntilRest=1e9;Math.random=()=>0.99;switchAction('walk')}",start)
+      page.evaluate("v=>{posX=150;posY=GROUND;vx=v;Math.random=()=>0.99;switchAction('walk');plan='climb'}",start)
       steps=run(40)
       assert all(flipped(s)==right for s in steps if s['a']=='walk'),'she walks facing where she goes'
-      while steps[-1]['a']=='walk':steps+=run(1)
+      while steps[-1]['a'] in('walk','stand'):steps+=run(1)
       steps+=run(20);shot(wall)
       while steps[-1]['a']==wall:steps+=run(1)
       steps+=run(2);assert steps[-1]['a']=='fall';shot('fall')
-      steps+=run(60)
-      assert squash(steps)==['walk',wall,'fall','land','walk'],squash(steps)
+      steps+=run(80)
+      assert squash(steps)==['walk','stand',wall,'fall','land','stand','walk'],squash(steps)
       climb=[s for s in steps if s['a']==wall]
       assert all(flipped(s)==right and 'rotate' not in s['t'] and s['f'].startswith(('12','13','14')) for s in climb)
       assert all(b['y']>=a['y'] for a,b in zip(climb,climb[1:]))
@@ -48,22 +50,41 @@ try:
       assert [s['f'] for s in land]==['18','18a','19','19a'] and all(s['y']==8 for s in land),land
       # She is on the floor for one full step before the landing starts.
       assert steps[steps.index(land[0])-1]['y']==8
-    # Rests come on their own, alternate, and never move her.
-    page.evaluate("posX=150;vx=5;nextRest='tea';Math.random=()=>0.5;ticksUntilRest=3;switchAction('walk')")
-    steps=run(1500)
-    order=[a for a in squash(steps) if a in('tea','lay')]
-    assert order[:3]==['tea','lay','tea'],order
-    for kind in('tea','lay'):
-      first=next(i for i,s in enumerate(steps) if s['a']==kind)
-      held=[s for s in steps[first:first+16]]
-      assert all(s['a']==kind and s['y']==8 and s['x']==held[0]['x'] for s in held),held
-    for kind,n in(('tea',8),('lay',5)):
+    # Left alone she mixes things up. Seeded, so every run sees the same two hours.
+    page.evaluate("let seed=7;Math.random=()=>(seed=(seed*16807)%2147483647)/2147483647;posX=150;posY=GROUND;vx=5;switchAction('walk')")
+    steps=run(32000);order=squash(steps);done=[a for a in order if a not in('walk','stand','fall','land')]
+    count={a:done.count(a) for a in set(done)};print('two hours:',count)
+    still=('tea','lay','sit','hologram','planet')
+    assert set(still)|{'climbLeft','climbRight'}<=set(count),count
+    assert sum(count[a] for a in('climbLeft','climbRight'))<len(done)*0.4,count
+    assert all(x!=y for x,y in zip(done,done[1:]) if x in still),'no rest twice in a row'
+    # A pause of 1 to 10 seconds comes before and after everything she does, and they vary.
+    for a,b in zip(order,order[1:]):
+      assert 'stand' in(a,b) or b in('fall','land'),(a,b)
+    pauses=[];n=0
+    for s in steps:
+      if s['a']=='stand':n+=1
+      elif n:pauses.append(n*.22);n=0
+    print('pauses:',len(pauses),'shortest',round(min(pauses),1),'longest',round(max(pauses),1),'average',round(sum(pauses)/len(pauses),1))
+    assert .9<=min(pauses)<2 and 9<max(pauses)<=10.1,(min(pauses),max(pauses))
+    walks=[s for s in steps if s['a']=='walk']
+    turns=sum(1 for a,b in zip(walks,walks[1:]) if a['vx']!=b['vx'])
+    assert turns>20,turns
+    tops=[a['y'] for a,b in zip(steps,steps[1:]) if a['a'].startswith('climb') and b['a']=='fall']
+    assert max(tops)-min(tops)>200,tops
+    width=page.evaluate('getBounds().maxX')
+    assert all(0<=s['x']<=width+5 for s in steps if not s['a'].startswith('climb'))
+    for a,b in zip(steps,steps[1:]):
+      if a['a']==b['a'] and a['a'] in still+('stand',):assert a['x']==b['x'] and b['y']==8,(a,b)
+    for kind,n in(('tea',8),('lay',5),('hologram',7),('planet',10)):
       page.evaluate("k=>{posX=150;posY=GROUND;switchAction(k)}",kind);run(n);shot(kind)
+    # A tap during a pause is answered at once.
+    page.evaluate("posX=150;posY=GROUND;pauseThen('walk');rest('tea')");assert run(1)[0]['a']=='tea'
     # Asked to rest while on a wall: she falls, lands, then rests on the floor.
     page.evaluate("vx=-5;posX=5;switchAction('climbLeft');posY=300;rest('lay')")
     assert squash(run(40))==['fall','land','lay']
     assert not missing,missing
     assert not errors,errors
-    print('PASS: Cyn faces her way, climbs upright, falls then lands once on the floor, and rests in place; all pictures load; 0 page errors')
+    print('PASS: Cyn faces her way, climbs upright, falls then lands once on the floor, mixes up what she does, pauses 1 to 10 seconds in between, and rests in place; all pictures load; 0 page errors')
     browser.close()
 finally:server.shutdown()

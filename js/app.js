@@ -318,49 +318,6 @@
       });
     }
 
-    let recognition = null, isListening = false, silenceTimer = null;
-
-    function toggleVoice() {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) { alert('Speech recognition is not supported in this browser.'); return; }
-      if (isListening) { recognition.stop(); return; }
-
-      recognition = new SpeechRec();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.lang = 'en-US';
-      let finalTranscript = '';
-
-      recognition.onstart = () => {
-        isListening = true;
-        document.getElementById('mic-btn').classList.add('active');
-        document.getElementById('mic-status').textContent = 'HUD: LISTENING... take your time.';
-      };
-
-      recognition.onresult = (event) => {
-        clearTimeout(silenceTimer);
-        let interim = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript + ' ';
-          else interim += event.results[i][0].transcript;
-        }
-        document.getElementById('chat-input').value = (finalTranscript + interim).trim();
-        silenceTimer = setTimeout(() => {
-          recognition.stop();
-          if (document.getElementById('chat-input').value.trim()) sendMessage();
-        }, 4000);
-      };
-
-      recognition.onend = () => {
-        isListening = false;
-        clearTimeout(silenceTimer);
-        document.getElementById('mic-btn').classList.remove('active');
-        document.getElementById('mic-status').textContent = 'HUD: READY · Natural intent matcher active · 4s silence buffer.';
-      };
-
-      recognition.start();
-    }
-
     function addItem(key, inputId, listId) {
       const input = document.getElementById(inputId);
       const val = input.value.trim();
