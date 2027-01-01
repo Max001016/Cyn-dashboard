@@ -382,7 +382,7 @@
       left: 20px;
       height: 96px;
       image-rendering: pixelated;
-      transition: transform 0.15s linear;
+      transition: left 0.22s linear, bottom 0.22s linear;
       pointer-events: auto;
       touch-action: none;
       cursor: grab;

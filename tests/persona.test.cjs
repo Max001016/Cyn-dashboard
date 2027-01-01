@@ -23,9 +23,11 @@ test('action sentences are not doubled',() => {
   assert.equal(persona.bare('The ocean wave. It is big.'),'The ocean wave. It is big.');
 });
 test('small talk answers whole messages only, with or without her name',() => {
-  for (const text of ['hi','Hi Cyn!','how are you?','tell me a joke','thats creepy lol','I had a bad day at school','Goodnight, Cyn.']) assert.ok(persona.smallTalk(text),text);
+  for (const text of ['hi','Hi Cyn!','how are you?','tell me a joke','thats creepy lol','I had a bad day at school','Goodnight, Cyn.','good girl','head pats']) assert.ok(persona.smallTalk(text),text);
   for (const text of ['hi can you add milk','how are volcanoes made','thank you note ideas','']) assert.equal(persona.smallTalk(text),null,text);
   assert.match(persona.smallTalk('who are you'),/Cyn/);
+  assert.match(persona.smallTalk('who am i'),/master/);
+  assert.match(persona.instruction,/master.*creator/);assert.match(persona.smallInstruction,/master/);
 });
 test('local model gets her manner, examples and history without action sentences',() => {
   const sent=buildDeviceMessages([{role:'user',text:'Hello'},{role:'ai',text:'Head tilt. Hi.'},{role:'user',text:'Why?'}],['my dog is Rex']);

@@ -1,56 +1,68 @@
     /* Cyn Sprite System */
     const sprite = document.getElementById('cyn-sprite');
-    const TOTAL_FRAMES = 160;
-
+    /* The sprites are drawn facing left. Climbing frames are already upright against a
+       left wall, so they are mirrored for the right wall and never rotated. */
     const ACTION_GROUPS = {
-      walk: ['shime1_1.png', 'shime1_2.png', 'shime1_3.png', 'shime1_4.png', 'shime1_5.png', 'shime1_6.png', 'shime1_7.png', 'shime1_8.png', 'shime1.png', 'shime2.png', 'shime2a.png', 'shime3.png', 'shime3a.png'],
-      climb: ['shime20.png', 'shime20a.png', 'shime21.png', 'shime21a.png', 'shime22.png', 'shime22a.png'],
-      sit: ['shime30.png', 'shime30a.png', 'shime30b.png', 'shime34.png', 'shime34a.png', 'shime35.png', 'shime35a.png'],
-      tea: ['shime41.png', 'shime41a.png', 'shime41b.png', 'shime41c.png', 'shime41d.png'],
-      lay: ['shime30.png', 'shime30a.png', 'shime30b.png', 'shime33a.png', 'shime33b.png', 'shime33c.png', 'shime33d.png', 'shime33e.png', 'shime33f.png', 'shime33g.png', 'shime33h.png', 'shime33i.png', 'shime33j.png', 'shime33k.png', 'shime33l.png'],
-      fall: ['shime14a_1.png', 'shime15.png', 'shime16.png', 'shime17.png', 'shime18.png', 'shime18a.png', 'shime19.png', 'shime19a.png'],
-      drag: ['shime15.png', 'shime16.png', 'shime17.png', 'shime18.png']
+      walk: ['1', '2', '2a', '1', '3', '3a'],
+      sit: ['11', '11', '15', '16', '15', '17', '15', '15'],
+      climb: ['14', '14_1', '12', '12a', '12b', '13', '13_1', '14a', '14a_1'],
+      fall: ['4', '4a'],
+      land: ['18', '18a', '19', '19a'],
+      drag: ['5', '6', '7', '6'],
+      // Standing with her cup, a sip that leaks straight out, then a pleased face.
+      tea: ['91', '92', '91', '93', '91', '94', '95', '96', '97', '96', '97', '95', '98', '93', '99', '99'],
+      // On her tummy, kicking her feet and playing with two little figures.
+      lay: ['50', '51', '52', '53', '54', '55', '56', '57', '58', '59', '60', '61', '60', '61', '62', '63', '64', '64']
     };
-
-    const allFallbackFrames = [
-      'shime1_1.png', 'shime1_2.png', 'shime1_3.png', 'shime1_4.png', 'shime1_5.png', 'shime1_6.png', 'shime1_7.png', 'shime1_8.png',
-      'shime12a.png', 'shime12b.png', 'shime13_1.png', 'shime14_1.png', 'shime14a_1.png',
-      'shime25a4.png', 'shime25a5.png', 'shime25a6.png', 'shime25a7.png', 'shime25a8.png', 'shime25a9.png',
-      'shime33a.png', 'shime33b.png', 'shime33c.png', 'shime33d.png', 'shime33e.png', 'shime33f.png', 'shime33g.png', 'shime33h.png', 'shime33i.png', 'shime33j.png', 'shime33k.png', 'shime33l.png',
-      'shime41a.png', 'shime41b.png', 'shime41c.png', 'shime41d.png'
-    ];
-    for (let i = 1; i <= TOTAL_FRAMES; i++) allFallbackFrames.push(`shime${i}.png`);
-
-    function resolveFramePath(entry) {
-      return entry.includes('/') ? entry : `${SPRITE_BASE_PATH}/${entry}`;
-    }
+    // These play through a fixed number of times; the others repeat until something happens.
+    const PLAYS = { land: 1, sit: 2, tea: 1, lay: 3 };
 
     function getActionFrames(actionName) {
-      const entries = ACTION_GROUPS[actionName] || [];
-      return entries.length ? entries.map(resolveFramePath) : allFallbackFrames.map(resolveFramePath);
+      return ACTION_GROUPS[actionName].map(name => `${SPRITE_BASE_PATH}/shime${name}.png`);
     }
+    // Load every pose once, so a fall or a landing never waits for its first picture.
+    const preloaded = [...new Set(Object.keys(ACTION_GROUPS).flatMap(getActionFrames))].map(src => {
+      const image = new Image();
+      image.src = src;
+      return image;
+    });
 
-    let posX = 20, posY = 8, vx = 5, vy = 0;
+    const TICK_MS = 220, GROUND = 8;
+    let posX = 20, posY = GROUND, vx = 5, vy = 0;
     let stateAction = 'walk', actionFrames = getActionFrames('walk');
-    let subFrameIdx = 0, ticksInState = 0, globalErrors = 0;
+    let subFrameIdx = 0, ticksInState = 0, globalErrors = 0, playsLeft = 0;
+    let restAfterLanding = '', nextRest = 'tea', ticksUntilRest = restDelay();
     let isDragging = false, dragOffsetX = 0, dragOffsetY = 0;
     let downClientX = 0, downClientY = 0, movedDuringPress = false;
     let singleTapTimer = null;
 
+    /* A quiet rest once every 40 to 80 seconds or so, at the next moment she is out on the floor. */
+    function restDelay() { return 180 + Math.floor(Math.random() * 180); }
+
     function getBounds() {
       const w = sprite.offsetWidth || 80, h = sprite.offsetHeight || 96;
-      return { minX: 4, maxX: Math.max(20, window.innerWidth - w - 4), minY: 8, maxY: Math.max(80, window.innerHeight - h - 12) };
+      return { minX: 4, maxX: Math.max(20, window.innerWidth - w - 4), minY: GROUND, maxY: Math.max(80, window.innerHeight - h - 12) };
     }
+
+    function isClimbing() { return stateAction === 'climbLeft' || stateAction === 'climbRight'; }
 
     function clampPosition() {
       const b = getBounds();
       posX = Math.max(b.minX, Math.min(b.maxX, posX));
       posY = Math.max(b.minY, Math.min(b.maxY, posY));
+      if (isClimbing()) posX = wallX();
+    }
+    /* The pictures have an empty margin in front of her. Tuck it past the edge so she touches the wall. */
+    function wallX() {
+      const w = sprite.offsetWidth || 96, margin = Math.round(w * 0.16);
+      return stateAction === 'climbLeft' ? -margin : window.innerWidth - w + margin;
     }
 
     function applySpritePosition() {
       sprite.style.left = posX + 'px';
       sprite.style.bottom = posY + 'px';
+      const facingRight = isClimbing() ? stateAction === 'climbRight' : vx > 0;
+      sprite.style.transform = `scaleX(${facingRight ? -1 : 1})${stateAction === 'drag' ? ' scale(1.06)' : ''}`;
     }
 
     window.addEventListener('resize', () => { clampPosition(); applySpritePosition(); });
@@ -59,19 +71,34 @@
       stateAction = nextAction;
       ticksInState = 0;
       subFrameIdx = 0;
-      actionFrames = getActionFrames((nextAction === 'climbRight' || nextAction === 'climbLeft') ? 'climb' : nextAction);
-      if (actionFrames.length) sprite.src = actionFrames[0];
+      playsLeft = PLAYS[nextAction] || 0;
+      actionFrames = getActionFrames(isClimbing() ? 'climb' : nextAction);
+      if (isClimbing()) posX = wallX();
+      if (nextAction === 'fall') vy = 0;
+      sprite.src = actionFrames[0];
+    }
+    /* Resting happens on the floor. In the air or on a wall she drops first. */
+    function rest(action) {
+      ticksUntilRest = restDelay();
+      if (posY > GROUND) {
+        restAfterLanding = action;
+        if (stateAction !== 'fall') { clampToRoom(); switchAction('fall'); }
+      } else switchAction(action);
+    }
+    function clampToRoom() {
+      const b = getBounds();
+      posX = Math.max(b.minX, Math.min(b.maxX, posX));
     }
 
     function handleSpriteTap() {
       if (singleTapTimer) {
         clearTimeout(singleTapTimer);
         singleTapTimer = null;
-        switchAction('lay');
+        rest('lay');
       } else {
         singleTapTimer = setTimeout(() => {
           singleTapTimer = null;
-          switchAction('tea');
+          if (!isDragging) rest('tea');
         }, 350);
       }
     }
@@ -113,8 +140,8 @@
       }
       if (!movedDuringPress) { handleSpriteTap(); return; }
       clampPosition();
-      if (posY > 12) { vy = 0; switchAction('fall'); }
-      else { posY = 8; switchAction('walk'); }
+      if (posY > GROUND + 4) switchAction('fall');
+      else { posY = GROUND; switchAction('walk'); }
       applySpritePosition();
     }
 
@@ -122,55 +149,65 @@
     sprite.addEventListener('pointercancel', releaseDrag);
     sprite.addEventListener('dragstart', (e) => e.preventDefault());
 
+    sprite.onload = () => { globalErrors = 0; };
     sprite.onerror = () => {
-      globalErrors++;
-      if (globalErrors >= TOTAL_FRAMES * 2) { sprite.style.display = 'none'; return; }
+      if (++globalErrors > 40) { sprite.style.display = 'none'; return; }
       if (actionFrames.length > 1) {
         actionFrames.splice(subFrameIdx, 1);
-        subFrameIdx = subFrameIdx % Math.max(1, actionFrames.length);
-      } else {
-        actionFrames = allFallbackFrames.map(resolveFramePath);
-        subFrameIdx = (subFrameIdx + 1) % actionFrames.length;
+        subFrameIdx %= actionFrames.length;
+        sprite.src = actionFrames[subFrameIdx];
       }
-      sprite.src = actionFrames[subFrameIdx];
     };
 
-    setInterval(() => {
-      if (sprite.style.display === 'none' || actionFrames.length === 0) return;
-      const b = getBounds();
-      ticksInState++;
-
-      if (!isDragging) {
-        if (stateAction === 'walk') {
-          posX += vx; posY = b.minY;
-          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-          if (posX >= b.maxX) { posX = b.maxX; switchAction('climbRight'); vy = 5; }
-          else if (posX <= b.minX) { posX = b.minX; switchAction('climbLeft'); vy = 5; }
-          else if (ticksInState > 28 && Math.random() < 0.08) switchAction('sit');
-        } else if (stateAction === 'sit' || stateAction === 'tea') {
-          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-          if (ticksInState >= 16) switchAction('walk');
-        } else if (stateAction === 'lay') {
-          posY = b.minY;
-          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-          if (ticksInState >= 28) switchAction('walk');
-        } else if (stateAction === 'climbRight') {
-          posY += vy; sprite.style.transform = 'rotate(-90deg)';
-          if (posY >= b.maxY) { switchAction('fall'); vx = -4; }
-        } else if (stateAction === 'climbLeft') {
-          posY += vy; sprite.style.transform = 'rotate(90deg)';
-          if (posY >= b.maxY) { switchAction('fall'); vx = 4; }
-        } else if (stateAction === 'fall') {
-          posY -= 11; posX += vx;
-          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-          posX = Math.max(b.minX, Math.min(b.maxX, posX));
-          if (posY <= b.minY) { posY = b.minY; switchAction('walk'); }
+    /* Moves her one step and may change what she is doing. */
+    function moveSprite() {
+      const b = getBounds(), action = stateAction;
+      if (action === 'walk') {
+        posX += vx; posY = b.minY;
+        if (posX >= b.maxX) switchAction('climbRight');
+        else if (posX <= b.minX) switchAction('climbLeft');
+        else if (ticksUntilRest <= 0 && ticksInState > 10) {
+          rest(nextRest);
+          nextRest = nextRest === 'tea' ? 'lay' : 'tea';
+        } else if (ticksInState > 28 && Math.random() < 0.04) switchAction('sit');
+      } else if (isClimbing()) {
+        posY += 5;
+        if (posY >= b.maxY) {
+          posY = b.maxY;
+          vx = action === 'climbRight' ? -5 : 5;
+          clampToRoom();
+          switchAction('fall');
         }
-      } else if (movedDuringPress) {
-        sprite.style.transform = 'scale(1.06)';
+      } else if (action === 'fall') {
+        // She reached the floor on the last step, so the landing starts only now.
+        if (posY <= b.minY) { switchAction('land'); return; }
+        vy = Math.min(vy + 5, 45);
+        posY = Math.max(b.minY, posY - vy);
+        posX += Math.sign(vx) * 3;
+        clampToRoom();
       }
-
+    }
+    function finishAction() {
+      const next = stateAction === 'land' && restAfterLanding ? restAfterLanding : 'walk';
+      restAfterLanding = '';
+      switchAction(next);
+    }
+    function tickSprite() {
+      if (sprite.style.display === 'none') return;
+      if (isDragging && !movedDuringPress) return;
+      const before = stateAction;
+      ticksInState++;
+      ticksUntilRest--;
+      if (!isDragging) moveSprite();
+      // A new action shows its first picture for a full step before moving on.
+      if (stateAction === before) {
+        const last = subFrameIdx >= actionFrames.length - 1;
+        if (last && playsLeft && --playsLeft === 0) finishAction();
+        else {
+          subFrameIdx = (subFrameIdx + 1) % actionFrames.length;
+          sprite.src = actionFrames[subFrameIdx];
+        }
+      }
       applySpritePosition();
-      subFrameIdx = (subFrameIdx + 1) % actionFrames.length;
-      sprite.src = actionFrames[subFrameIdx];
-    }, 220);
+    }
+    setInterval(tickSprite, TICK_MS);
