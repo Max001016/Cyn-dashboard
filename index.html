@@ -558,7 +558,6 @@
           });
         });
 
-        // Extra natural variations to guarantee well over 1,000 phrases per mode
         const extraPrefixes = ['please', 'can you', 'hey', 'jarvis', 'cyn', 'quick'];
         extraPrefixes.forEach((pre) => {
           addVerbs.slice(0, 8).forEach((verb) => {
@@ -713,63 +712,67 @@
       return state.mode;
     }
 
+    function applyListMutation(targetMode, itemText) {
+      const cleaned = (itemText || '').trim().replace(/[.!?]+$/, '');
+      if (!cleaned) return null;
+      const cue = getRandomCue(state.mode);
+
+      if (targetMode === 'library') {
+        if (!state.watchlist.includes(cleaned)) {
+          state.watchlist.unshift(cleaned);
+          saveState();
+          if (document.getElementById('watch-list')) renderList('watchlist', 'watch-list');
+        }
+        return `${cue} Added "${cleaned}" to your Library watchlist.`;
+      }
+
+      if (targetMode === 'engineering') {
+        if (!state.materials.includes(cleaned)) {
+          state.materials.unshift(cleaned);
+          saveState();
+          if (document.getElementById('mat-list')) renderList('materials', 'mat-list');
+        }
+        return `${cue} Added "${cleaned}" to your Engineering materials.`;
+      }
+
+      if (targetMode === 'martialArts') {
+        state.maLogs.unshift({
+          date: new Date().toLocaleDateString(),
+          drill: cleaned,
+          sets: 1,
+          reps: 1,
+          notes: 'Added via chat'
+        });
+        saveState();
+        if (document.getElementById('ma-log-list')) renderTrainingLogs();
+        return `${cue} Logged "${cleaned}" in your Martial Arts training log.`;
+      }
+
+      if (!state.tasks.includes(cleaned)) {
+        state.tasks.unshift(cleaned);
+        saveState();
+        if (document.getElementById('task-list')) renderList('tasks', 'task-list');
+      }
+      return `${cue} Added "${cleaned}" to your Planning tasks.`;
+    }
+
     function handleListAndModePhrases(rawText) {
       const text = rawText.trim();
       const lower = text.toLowerCase();
       const cue = getRandomCue(state.mode);
       const targetMode = inferTargetModeFromText(lower);
 
-      // Extract item after add/put/save/log/jot/toss/stick/throw/queue/record/track/note
-      const addMatch = text.match(/^(?:please\s+|can\s+you\s+|hey\s+|jarvis,?\s+|cyn,?\s+)?(?:add|put|save|log|jot(?:\s+down)?|toss|stick|throw|drop|queue|bookmark|record|track|note|write\s+down|append|place|file|store)\s+(.+?)(?:\s+(?:to|in|on|for)\s+(?:my\s+)?(?:watch\s*list|watchlist|libary(?:\s+list)?|library(?:\s+list)?|tasks?|task\s+list|to[\s-]?do(?:\s+list)?|materials?|engineering(?:\s+list)?|training\s+log|workout\s+log|martial\s+arts(?:\s+log)?|list|notes))?$/i);
+      const addMatch = text.match(
+        /^(?:please\s+|can\s+you\s+|hey\s+|jarvis,?\s+|cyn,?\s+)?(?:add|put|save|log|jot(?:\s+down)?|toss|stick|throw|drop|queue|bookmark|record|track|note|write\s+down|append|place|file|store)\s+(.+?)(?:\s+(?:to|in|on|for)\s+(?:my\s+)?(?:watch\s*list|watchlist|libary(?:\s+list)?|library(?:\s+list)?|tasks?|task\s+list|to[\s-]?do(?:\s+list)?|materials?|engineering(?:\s+list)?|training\s+log|workout\s+log|martial\s+arts(?:\s+log)?|list|notes))?$/i
+      );
 
       const isExplicitAdd = /^(?:please\s+|can\s+you\s+|hey\s+|jarvis,?\s+|cyn,?\s+)?(?:add|put|save|log|jot(?:\s+down)?|toss|stick|throw|drop|queue|bookmark|record|track|note|write\s+down|append|place|file|store)\b/i.test(text);
 
       if (isExplicitAdd && addMatch && addMatch[1]) {
-        const cleanedItem = addMatch[1].trim().replace(/[.!?]+$/, '');
-        if (!cleanedItem) return null;
-
-        if (targetMode === 'library') {
-          if (!state.watchlist.includes(cleanedItem)) {
-            state.watchlist.unshift(cleanedItem);
-            saveState();
-            if (document.getElementById('watch-list')) renderList('watchlist', 'watch-list');
-          }
-          return `${cue} Added "${cleanedItem}" to your Library watchlist.`;
-        }
-
-        if (targetMode === 'engineering') {
-          if (!state.materials.includes(cleanedItem)) {
-            state.materials.unshift(cleanedItem);
-            saveState();
-            if (document.getElementById('mat-list')) renderList('materials', 'mat-list');
-          }
-          return `${cue} Added "${cleanedItem}" to your Engineering materials.`;
-        }
-
-        if (targetMode === 'martialArts') {
-          const entry = {
-            date: new Date().toLocaleDateString(),
-            drill: cleanedItem,
-            sets: 1,
-            reps: 1,
-            notes: 'Added via voice/chat'
-          };
-          state.maLogs.unshift(entry);
-          saveState();
-          if (document.getElementById('ma-log-list')) renderTrainingLogs();
-          return `${cue} Logged "${cleanedItem}" in your Martial Arts training log.`;
-        }
-
-        // Default to planning tasks for task/plan/general list adds
-        if (!state.tasks.includes(cleanedItem)) {
-          state.tasks.unshift(cleanedItem);
-          saveState();
-          if (document.getElementById('task-list')) renderList('tasks', 'task-list');
-        }
-        return `${cue} Added "${cleanedItem}" to your Planning tasks.`;
+        const result = applyListMutation(targetMode, addMatch[1]);
+        if (result) return result;
       }
 
-      // Check / read list prompts
       const isCheckPrompt = /^(?:please\s+|can\s+you\s+|hey\s+|jarvis,?\s+|cyn,?\s+)?(?:check|show|list|read|view|what(?:'s|\s+is|\s+are)?\s+(?:on|in)|did\s+i\s+save|was|is\s+there\s+anything\s+on)\b/i.test(text);
       if (isCheckPrompt) {
         if (targetMode === 'library' || lower.includes('watch')) {
@@ -792,6 +795,23 @@
       }
 
       return null;
+    }
+
+    function applyAiActionTags(rawReply) {
+      let cleanReply = rawReply || '';
+      const tagRegex = /\[(ADD_WATCHLIST|ADD_TASK|ADD_MATERIAL):\s*([^\]]+)\]/gi;
+      let match;
+
+      while ((match = tagRegex.exec(rawReply)) !== null) {
+        const tagType = match[1].toUpperCase();
+        const value = match[2].trim();
+        if (tagType === 'ADD_WATCHLIST') applyListMutation('library', value);
+        else if (tagType === 'ADD_MATERIAL') applyListMutation('engineering', value);
+        else if (tagType === 'ADD_TASK') applyListMutation('planning', value);
+      }
+
+      cleanReply = cleanReply.replace(tagRegex, '').trim();
+      return cleanReply || `${getRandomCue(state.mode)} Updated your list.`;
     }
 
     function generateSmartReply(text) {
@@ -896,9 +916,17 @@
       renderChats();
 
       const localCommandReply = handleListAndModePhrases(text);
-      const reply = localCommandReply
-        ? localCommandReply
-        : (apiKey ? await askRealAI(text) : generateSmartReply(text));
+      let reply;
+      if (localCommandReply) {
+        reply = localCommandReply;
+      } else if (apiKey) {
+        const aiRaw = await askRealAI(
+          `${text}\n\n(If the user asks to save a movie, show, or book to watch/read later, include [ADD_WATCHLIST: Title] at the end of your reply.)`
+        );
+        reply = applyAiActionTags(aiRaw);
+      } else {
+        reply = generateSmartReply(text);
+      }
 
       state.chats.push({ role: 'ai', text: reply });
       saveState();
@@ -1164,6 +1192,14 @@
         'shime30.png', 'shime30a.png', 'shime30b.png',
         'shime34.png', 'shime34a.png', 'shime35.png', 'shime35a.png'
       ],
+      tea: [
+        'shime41.png', 'shime41a.png', 'shime41b.png', 'shime41c.png', 'shime41d.png'
+      ],
+      lay: [
+        'shime30.png', 'shime30a.png', 'shime30b.png',
+        'shime33a.png', 'shime33b.png', 'shime33c.png', 'shime33d.png', 'shime33e.png',
+        'shime33f.png', 'shime33g.png', 'shime33h.png', 'shime33i.png', 'shime33j.png', 'shime33k.png', 'shime33l.png'
+      ],
       fall: [
         'shime14a_1.png', 'shime15.png', 'shime16.png', 'shime17.png',
         'shime18.png', 'shime18a.png', 'shime19.png', 'shime19a.png'
@@ -1204,6 +1240,8 @@
     let actionFrames = getActionFrames('walk');
     let subFrameIdx = 0, ticksInState = 0, globalErrors = 0;
     let isDragging = false, dragOffsetX = 0, dragOffsetY = 0;
+    let downClientX = 0, downClientY = 0, movedDuringPress = false;
+    let singleTapTimer = null;
 
     function getBounds() {
       const w = sprite.offsetWidth || 80;
@@ -1249,10 +1287,34 @@
       }
     }
 
+    function triggerSingleTapAnimation() {
+      switchAction('tea');
+    }
+
+    function triggerDoubleTapAnimation() {
+      switchAction('lay');
+    }
+
+    function handleSpriteTap() {
+      if (singleTapTimer) {
+        clearTimeout(singleTapTimer);
+        singleTapTimer = null;
+        triggerDoubleTapAnimation();
+      } else {
+        singleTapTimer = setTimeout(() => {
+          singleTapTimer = null;
+          triggerSingleTapAnimation();
+        }, 350);
+      }
+    }
+
     sprite.addEventListener('pointerdown', (e) => {
       if (sprite.style.display === 'none') return;
       e.preventDefault();
       isDragging = true;
+      movedDuringPress = false;
+      downClientX = e.clientX;
+      downClientY = e.clientY;
       sprite.classList.add('dragging');
       if (sprite.setPointerCapture) {
         try { sprite.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1261,17 +1323,26 @@
       const pointerBottomY = window.innerHeight - e.clientY;
       dragOffsetX = e.clientX - posX;
       dragOffsetY = pointerBottomY - posY;
-      switchAction('drag');
     });
 
     sprite.addEventListener('pointermove', (e) => {
       if (!isDragging) return;
       e.preventDefault();
-      const pointerBottomY = window.innerHeight - e.clientY;
-      posX = e.clientX - dragOffsetX;
-      posY = pointerBottomY - dragOffsetY;
-      clampPosition();
-      applySpritePosition();
+      const dx = e.clientX - downClientX;
+      const dy = e.clientY - downClientY;
+      if (Math.hypot(dx, dy) > 6) {
+        if (!movedDuringPress) {
+          movedDuringPress = true;
+          switchAction('drag');
+        }
+      }
+      if (movedDuringPress) {
+        const pointerBottomY = window.innerHeight - e.clientY;
+        posX = e.clientX - dragOffsetX;
+        posY = pointerBottomY - dragOffsetY;
+        clampPosition();
+        applySpritePosition();
+      }
     });
 
     function releaseDrag(e) {
@@ -1281,6 +1352,12 @@
       if (e && e.pointerId !== undefined && sprite.releasePointerCapture) {
         try { sprite.releasePointerCapture(e.pointerId); } catch (_) {}
       }
+
+      if (!movedDuringPress) {
+        handleSpriteTap();
+        return;
+      }
+
       clampPosition();
       if (posY > 12) {
         vy = 0;
@@ -1340,6 +1417,17 @@
           if (ticksInState >= 18) {
             switchAction('walk');
           }
+        } else if (stateAction === 'tea') {
+          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+          if (ticksInState >= 16) {
+            switchAction('walk');
+          }
+        } else if (stateAction === 'lay') {
+          posY = b.minY;
+          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+          if (ticksInState >= 28) {
+            switchAction('walk');
+          }
         } else if (stateAction === 'climbRight') {
           posY += vy;
           sprite.style.transform = 'rotate(-90deg)';
@@ -1365,7 +1453,7 @@
             switchAction('walk');
           }
         }
-      } else {
+      } else if (movedDuringPress) {
         sprite.style.transform = 'scale(1.06)';
       }
 
