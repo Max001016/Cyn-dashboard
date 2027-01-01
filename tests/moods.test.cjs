@@ -45,7 +45,7 @@ test('she looks after him when he is not well',() => {
     assert.equal(persona.moodOf(text),'gentle',text);assert.ok(persona.smallTalk(text),text);
   }
   assert.match(persona.smallTalk("I haven't eaten all day"),/get something/);
-  for (let i=0;i<30;i++) assert.ok(persona.chatter.gentle.includes(persona.idle('late','gentle')));
+  for (let i=0;i<30;i++) assert.ok(persona.chatter.gentle.map(persona.plain).includes(persona.plain(persona.idle('late','gentle'))));
 });
 test('leaving, sleeping and eating are not saved as tasks; real tasks still are',() => {
   for (const text of ['I have to go','I need to sleep','I\u2019m going to bed','I gotta go to school','brb','I need to eat dinner','i should go to sleep','I\u2019m off to bed']) assert.ok(persona.firstReply(text),text);
@@ -59,7 +59,7 @@ test('words about dying get a plain, serious answer, and nothing else does',() =
 });
 test('good morning at the wrong time is gently corrected',() => {
   assert.match(persona.smallTalk('Good morning!',15),/It is afternoon/);
-  assert.match(persona.smallTalk('good morning Cyn',8),/Good morning, (?:master|creator)/);
+  assert.match(persona.smallTalk('good morning Cyn',8),/^Happy tail wag\. Good morning/);
 });
 test('a mood runs out',() => {
   const now=at(2,12);

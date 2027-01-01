@@ -3,6 +3,7 @@ The real model is checked by tests/device_ai_real.py, run by hand (466 MB)."""
 import threading
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+from boxes import open_boxes
 
 from fake_engine import ENGINE
 class Quiet(SimpleHTTPRequestHandler):
@@ -12,7 +13,7 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 try:
   with sync_playwright() as pw:
     browser=pw.chromium.launch()
-    ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block')
+    ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block');open_boxes(ctx)
     ctx.route('**/vendor/wllama/wllama.js',lambda r:r.fulfill(content_type='text/javascript',body=ENGINE))
     page=ctx.new_page();errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())

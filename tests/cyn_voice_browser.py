@@ -3,6 +3,7 @@ A stand-in replaces the voice AI, so nothing big is downloaded. The robot effect
 import threading
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+from boxes import open_boxes
 VOICE_AI="""
 export const env={wasm:{}};
 export class Tensor { constructor(type,data,dims){ this.type=type;this.data=data;this.dims=dims; } }
@@ -39,7 +40,7 @@ try:
   with sync_playwright() as pw:
     browser=pw.chromium.launch();errors=[]
     for device,width in [('iphone',390),('ipad',820),('computer',1440)]:
-      ctx=browser.new_context(viewport={'width':width,'height':844},service_workers='block');ctx.add_init_script(HOOK)
+      ctx=browser.new_context(viewport={'width':width,'height':844},service_workers='block');open_boxes(ctx);ctx.add_init_script(HOOK)
       ctx.route('**/vendor/voice/ort.wasm.min.mjs',lambda r:r.fulfill(content_type='text/javascript',body=VOICE_AI))
       page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
       page.goto(f'http://127.0.0.1:{server.server_port}/');page.evaluate("d=>{CynDevices.choose(d);setMode('base')}",device)
@@ -76,7 +77,7 @@ try:
       page.evaluate("localStorage.jarvis_cyn_voice='1'");page.reload();page.wait_for_function("document.getElementById('cyn-voice-status').textContent.includes('cleared')");assert not page.evaluate('CynVoice.ready()')
       ctx.close()
     # Night is for a dark room, also on the tabs and his own messages.
-    ctx=browser.new_context(service_workers='block');page=ctx.new_page();page.goto(f'http://127.0.0.1:{server.server_port}/');page.evaluate("setMode('night')");page.wait_for_timeout(600)
+    ctx=browser.new_context(service_workers='block');open_boxes(ctx);page=ctx.new_page();page.goto(f'http://127.0.0.1:{server.server_port}/');page.evaluate("setMode('night')");page.wait_for_timeout(600)
     assert float(page.evaluate("getComputedStyle(document.getElementById('bg-media-stage')).opacity"))<=0.1
     bright=page.evaluate("[...document.querySelectorAll('button')].map(b=>getComputedStyle(b).backgroundColor.match(/\\d+/g).slice(0,3).map(Number)).filter(c=>Math.max(...c)>90).length");assert bright==0,bright
     assert not errors,errors

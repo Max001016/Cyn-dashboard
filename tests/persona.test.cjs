@@ -26,7 +26,7 @@ test('small talk answers whole messages only, with or without her name',() => {
   for (const text of ['hi','Hi Cyn!','how are you?','tell me a joke','thats creepy lol','I had a bad day at school','Goodnight, Cyn.','good girl','head pats']) assert.ok(persona.smallTalk(text),text);
   for (const text of ['hi can you add milk','how are volcanoes made','thank you note ideas','']) assert.equal(persona.smallTalk(text),null,text);
   assert.match(persona.smallTalk('who are you'),/Cyn/);
-  assert.match(persona.smallTalk('who am i'),/master/);
+  assert.match(persona.smallTalk('who am i'),/master|Favorite/);
   assert.match(persona.instruction,/master.*creator/);assert.match(persona.smallInstruction,/master/);
 });
 test('local model gets her manner, examples and history without action sentences',() => {
@@ -40,7 +40,7 @@ test('Gemini keeps original wording and honest limits',() => {
   assert.match(persona.instruction,/flat, polite, childlike/);assert.match(persona.instruction,/not dialogue from the show/);
 });
 test('speech uses a modest system-voice adjustment, not an actor recording',() => {
-  assert.equal(persona.voice.pitch,1.1);assert.equal(persona.voice.rate,0.83);
+  assert.equal(persona.voice.pitch,1);assert.equal(persona.voice.rate,0.83);
 });
 const everyList=() => [...persona.kinds.map(k => typeof k[2] === 'function' ? k[2]() : k[2]).filter(list => list.length),
   ...[...persona.first,...persona.talk].map(row => row[2]).filter(Array.isArray),...Object.values(persona.hellos),...Object.values(persona.chatter),persona.gone];
@@ -78,4 +78,34 @@ test('does not repeat a recent line while it still has others',() => {
   const lines=['a1','a2','a3','a4'];
   for (let round=0;round<200;round++) assert.equal(new Set([0,1,2].map(() => persona.sayLine(lines))).size,3);
   assert.equal(persona.sayLine(['only']),'only');assert.equal(persona.sayLine(['only']),'only');
+});
+
+const NAMES=/, (?:Favorite|sir|master|creator)(?=[.!?,]|$)/;
+test('she calls him something only now and then, mostly her nickname for him, never twice running',() => {
+  const lists=everyList().filter(list => typeof list[0] === 'string'),seen={};let named=0,before=false;
+  for (let i=0;i<20000;i++) {
+    const line=persona.sayLine(lists[i%lists.length]),name=line.match(NAMES)?.[0].slice(2);
+    assert.ok(!line.includes('{you}') && !line.includes('\u0000'),line);
+    assert.ok(!(name && before),'two in a row');before=Boolean(name);
+    if (name) { named++;seen[name]=(seen[name] || 0)+1; }
+  }
+  assert.ok(named > 20000*0.08 && named < 20000*0.25,String(named));
+  assert.ok(seen.Favorite > seen.master+seen.creator && seen.sir > seen.master,JSON.stringify(seen));
+  assert.ok(seen.master+seen.creator < 20000*0.05,JSON.stringify(seen));
+});
+test('every fixed line reads well without a name',() => {
+  for (const line of [...everyList().flat(),persona.timerDone,persona.stretch(45),...persona.asides]) if (typeof line === 'string') {
+    const said=persona.plain(line);assert.match(said,/^[A-Z]/);assert.ok(!/\{|, [.!?,]/.test(said),said);
+  }
+});
+test('the small AI cannot put a name in every reply',() => {
+  let named=0;
+  for (let i=0;i<5000;i++) if (NAMES.test(persona.address(persona.places('Hello master. I had tea, master. How are you, master?')))) named++;
+  assert.ok(named > 5000*0.15 && named < 5000*0.3,String(named));
+  const clean=text => persona.plain(persona.places(text));
+  assert.equal(clean('Hello master. I had tea, master. How are you, master?'),'Hello. I had tea. How are you?');
+  assert.equal(clean('Master, look at this.'),'Look at this.');
+  for (const text of ['He is a chess master.','First, master the basics.','Yes, a master key opens every door.','The creator of Zelda is Miyamoto.']) assert.equal(clean(text),text);
+  const sent=buildDeviceMessages([{role:'user',text:'Hi'},{role:'ai',text:'Head tilt. Hello, master.'},{role:'user',text:'Why?'}],[]);
+  assert.equal(sent.at(-2).content,'Hello.');
 });

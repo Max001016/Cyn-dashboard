@@ -177,7 +177,8 @@ function timerRequest(text) {
   return null;
 }
 function stopTimerReply() {
-  if (!restDeadline) return 'There is no timer running.';
+  // Typing these words already quiets the alarm, so one that just rang still counts.
+  if (!restDeadline && !alarm && Date.now()-alarmEndedAt > 15000) return 'There is no timer running.';
   stopRestTimer();
   return 'I stopped the timer.';
 }

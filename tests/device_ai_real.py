@@ -4,6 +4,7 @@ webkit is Safari's engine on a computer. It is not a real iPhone."""
 import os,sys,tempfile,threading,time
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+from boxes import open_boxes
 
 kind=sys.argv[1] if len(sys.argv)>1 else 'webkit';size=sys.argv[2] if len(sys.argv)>2 else 'smart'
 out=os.environ.get('PROOF_DIR','/tmp/cyn-proof');os.makedirs(out,exist_ok=True)
@@ -12,7 +13,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
-  ctx=getattr(pw,kind).launch_persistent_context(profile,viewport={'width':390,'height':844},device_scale_factor=2)
+  ctx=getattr(pw,kind).launch_persistent_context(profile,viewport={'width':390,'height':844},device_scale_factor=2);open_boxes(ctx)
   page=ctx.pages[0];errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(f'http://127.0.0.1:{server.server_port}/');page.evaluate('navigator.serviceWorker.ready.then(()=>1)')
   page.wait_for_timeout(1500);page.reload();page.wait_for_function('!!navigator.serviceWorker.controller')

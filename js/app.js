@@ -23,9 +23,24 @@
     const apiKeyInput = document.getElementById('api-key-input');
     if (apiKeyInput && apiKey) apiKeyInput.value = apiKey;
 
+    /* The boxes in Base start folded. Which ones he left open is remembered on this device. */
+    const BOXES_KEY = 'jarvis_open_boxes';
+    function setUpBoxes() {
+      const boxes = [...document.querySelectorAll('details.fold')], open = (CynData.getRaw(BOXES_KEY) || '').split(',');
+      boxes.forEach(box => {
+        box.open = open.includes(box.dataset.box);
+        box.addEventListener('toggle', () => CynData.setRaw(BOXES_KEY, boxes.filter(one => one.open).map(one => one.dataset.box).join(',')));
+      });
+      showKeyBrief();
+    }
+    function showKeyBrief() {
+      document.getElementById('api-key-brief').textContent = apiKey ? 'Key saved' : 'No key';
+    }
+
     function saveApiKey() {
       apiKey = document.getElementById('api-key-input').value.trim();
       CynData.setRaw('jarvis_api_key', apiKey);
+      showKeyBrief();
       alert('API key saved locally on this device.');
     }
 
@@ -339,6 +354,7 @@
 
     function stopTalking() {
       CynVoice.stop();
+      SolverRing.deviceVoice(false);
       try { window.speechSynthesis?.cancel(); } catch (_) { /* no voice on this device */ }
     }
     /* Her own voice when it is on this device and he did not pick another one. */
@@ -363,6 +379,8 @@
         else utter.lang = 'en-US';
         utter.pitch = CynPersona.voice.pitch;
         utter.rate = CynPersona.voice.rate;
+        utter.onstart = () => SolverRing.deviceVoice(true);
+        utter.onboundary = () => SolverRing.deviceWord();
         try { speechSynthesis.speak(utter); } catch (_) {}
       });
     }

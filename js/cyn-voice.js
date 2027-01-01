@@ -13,7 +13,8 @@ const CynVoice=(() => {
     loader:asset('vendor/voice/ort-wasm-simd-threaded.mjs')
   };
   const SIZES={model:92361116,wasm:14848852,words:2640024,style:522240}, TOTAL=Object.values(SIZES).reduce((sum,size) => sum+size,0);
-  const HELLO='Small wave. Hello, master. This is my voice now.';
+  const PAUSE_S=0.45; // her dead pause between sentences
+  const HELLO='Small wave. Hello. This is my voice now.';
   const el=id => document.getElementById(id);
   let saved=CynData.getRaw(SAVED_KEY) === '1', worker=null, loaded=false, download=null, talk=0, current=null, playing=[], nextAt=0;
   // Cut off while starting up: once, use one core. Twice in a row, leave it off until he says so.
@@ -46,33 +47,29 @@ const CynVoice=(() => {
       if (data.type === 'ready') { clearTimeout(startTimer);loaded=true;CynData.setRaw(BUSY_KEY,'');setTrouble(0);render(); }
       else if (data.type === 'failed') failed(data.message);
       else if (data.id === talk && data.type === 'audio') play(data.audio,data.rate);
-      else if (data.id === talk && data.type === 'done') { current=null;if (!playing.length) useSpeaker(false); }
+      else if (data.id === talk && data.type === 'done') { current=null;if (!playing.length) useSpeaker('voice',false); }
     };
     worker.onerror=event => { event.preventDefault?.();if (mine === worker) failed(event.message || 'it could not start'); };
     startTimer=setTimeout(() => { if (mine === worker) failed('it took too long to start'); },START_WAIT_MS);
     worker.postMessage({type:'load',files:FILES,cores:trouble ? 1 : Math.min(4,CynDevices.cores())});
   }
-  /* Without this an iPhone on silent plays nothing. Given back after, so the mic and music work. */
-  function useSpeaker(on) {
-    try { if (navigator.audioSession) navigator.audioSession.type=on ? 'playback' : 'auto'; } catch (_) { /* older browser */ }
-  }
   function play(samples,rate) {
     unlockSound();
     if (!audioCtx) return;
-    useSpeaker(true);
+    useSpeaker('voice',true);
     const buffer=audioCtx.createBuffer(1,samples.length,rate),source=audioCtx.createBufferSource();
     buffer.copyToChannel(samples,0);
-    source.buffer=buffer;source.connect(audioCtx.destination);
+    source.buffer=buffer;source.connect(audioCtx.destination);SolverRing.listen(source);
     nextAt=Math.max(audioCtx.currentTime+0.04,nextAt);
-    source.start(nextAt);nextAt+=buffer.duration+0.22;
+    source.start(nextAt);nextAt+=buffer.duration+PAUSE_S;
     playing.push(source);
-    source.onended=() => { playing=playing.filter(other => other !== source);if (!playing.length && !current) useSpeaker(false); };
+    source.onended=() => { playing=playing.filter(other => other !== source);if (!playing.length && !current) useSpeaker('voice',false); };
   }
   function stop() {
     talk++;current=null;nextAt=0;
     worker?.postMessage({type:'stop',id:talk});
     for (const source of playing.splice(0)) { source.onended=null;try { source.stop(); } catch (_) { /* already over */ } }
-    useSpeaker(false);
+    useSpeaker('voice',false);
   }
   /* `instead` runs when her own voice cannot say it. */
   function speak(text,instead) {
@@ -138,6 +135,7 @@ const CynVoice=(() => {
     el('cyn-voice-delete').hidden=!saved || Boolean(download);
     bar.hidden=!download;
     if (progress !== undefined) bar.value=progress;
+    el('cyn-voice-brief').textContent=download ? `Downloading ${Math.round((bar.value || 0)*100)}%` : !saved ? 'Not downloaded' : paused() ? 'Stopped' : 'On';
     el('cyn-voice-status').textContent=message || (!saved ? 'Not on this device yet. She uses the normal device voice for now.'
       : paused() ? "Cyn's voice did not start properly, so it is off. She uses this device's voice."
       : loaded ? "Cyn's voice is on and ready." : "Cyn's voice is saved on this device. It starts when you tap the text box.");

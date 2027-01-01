@@ -3,6 +3,7 @@ python3 tests/device_ai_persona_real.py [light|smart] [chromium|webkit]"""
 import os,sys,tempfile,threading,time
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+from boxes import open_boxes
 size=sys.argv[1] if len(sys.argv)>1 else 'light'
 kind=sys.argv[2] if len(sys.argv)>2 else 'chromium'
 out=os.environ.get('PROOF_DIR','/tmp/cyn-real-proof');os.makedirs(out,exist_ok=True)
@@ -12,7 +13,7 @@ server=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 try:
   with sync_playwright() as pw,tempfile.TemporaryDirectory() as profile:
-    ctx=getattr(pw,kind).launch_persistent_context(profile,viewport={'width':1280,'height':900},device_scale_factor=2)
+    ctx=getattr(pw,kind).launch_persistent_context(profile,viewport={'width':1280,'height':900},device_scale_factor=2);open_boxes(ctx)
     page=ctx.pages[0];errors=[];cloud=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('request',lambda r:cloud.append(r.url) if 'generativelanguage.googleapis.com' in r.url else None)

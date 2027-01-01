@@ -2,6 +2,7 @@
 import os,threading
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+from boxes import open_boxes
 from fake_engine import ENGINE,ROOMY
 SAFARI='AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/604.1'
 IPHONE=f'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) {SAFARI}'
@@ -20,7 +21,7 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f'http://127.0.0.1:{server.server_port}/'
 errors=[]
 def open_as(browser,agent,size,touch):
-  ctx=browser.new_context(viewport={'width':size[0],'height':size[1]},user_agent=agent,has_touch=touch,service_workers='block')
+  ctx=browser.new_context(viewport={'width':size[0],'height':size[1]},user_agent=agent,has_touch=touch,service_workers='block');open_boxes(ctx)
   ctx.add_init_script(ROOMY+VOICES+(f"Object.defineProperty(navigator,'maxTouchPoints',{{get:()=>5}});" if touch else "Object.defineProperty(navigator,'maxTouchPoints',{get:()=>0});"))
   ctx.route('**/vendor/wllama/wllama.js',lambda r:r.fulfill(content_type='text/javascript',body=ENGINE))
   page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.goto(url)
@@ -109,7 +110,7 @@ try:
     page.context.close()
 
     # Several cores: the page gets its headers on the second opening, and a device that cannot use them falls back to one.
-    ctx=browser.new_context();ctx.add_init_script(ROOMY);page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
+    ctx=browser.new_context();open_boxes(ctx);ctx.add_init_script(ROOMY);page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
     page.goto(url);page.evaluate('navigator.serviceWorker.ready.then(()=>1)');page.wait_for_function('!!navigator.serviceWorker.controller')
     assert page.evaluate('crossOriginIsolated') is False
     # The saved engine file wins over the network, so the stand-in goes where the app keeps the real one.

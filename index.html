@@ -64,9 +64,11 @@
         <button id="mic-btn" onclick="toggleVoice()">🎙 Mic</button>
         <button onclick="sendMessage()">Send</button>
       </div>
-      <small id="reply-engine" role="status"></small>
-      <small id="storage-status" role="status"></small>
-      <small id="mic-status" style="color:var(--muted);">HUD: READY · Natural intent matcher active · 4s silence buffer.</small>
+      <div class="hud-lines">
+        <small id="reply-engine" role="status"></small>
+        <small id="storage-status" role="status"></small>
+        <small id="mic-status" style="color:var(--muted);">HUD: READY · Natural intent matcher active · 4s silence buffer.</small>
+      </div>
     </section>
 
     <!-- Active Mode Panel -->
@@ -75,15 +77,19 @@
       <div id="panel-base" class="mode-panel active">
         <h3>Base Mode // Core</h3>
         <p style="color:var(--muted); font-size:0.88rem;">Describe a problem, ask a question, or say what you want to save—it matches your intent, suggests next steps, and updates lists directly.</p>
-        <label for="api-key-input" class="sub-label">Gemini API key · optional cloud chat &amp; photos</label>
+        <details class="device-ai-panel fold" data-box="key">
+        <summary><h4>Gemini API key &amp; memory</h4><span class="fold-brief" id="api-key-brief"></span></summary>
+        <label for="api-key-input" class="sub-label">Optional cloud chat &amp; photos</label>
         <div class="input-row">
           <input type="password" id="api-key-input" aria-label="Gemini API key" placeholder="Paste API key (optional)..." />
           <button onclick="saveApiKey()">Save Key</button>
           <button onclick="resetMemory()">Reset Memory</button>
         </div>
-        <section class="device-ai-panel" aria-labelledby="cyn-voice-title">
-        <h4 id="cyn-voice-title">Cyn's own voice <span>Optional</span></h4>
-        <p>Small, flat and a little glitchy. Download it once on each device you use. Then it works offline, with no key.</p>
+        <small>When on-device AI is enabled, text chat stays here. Otherwise a saved Gemini key sends your current message and previous Gemini-chat turns to Google. Photos always use Google. Built-in replies, on-device conversations and older untagged history stay local; Gemini cannot follow up on them.</small>
+        </details>
+        <details class="device-ai-panel fold" data-box="voice">
+        <summary><h4>Cyn's own voice</h4><span class="fold-brief" id="cyn-voice-brief"></span></summary>
+        <p>Small and calm, with a little robot in it. Download it once on each device you use. Then it works offline, with no key.</p>
         <div class="input-row">
           <button id="cyn-voice-main" onclick="CynVoice.press()">Download Cyn's voice</button>
           <button id="cyn-voice-delete" onclick="CynVoice.remove()" hidden>Delete Cyn's Voice</button>
@@ -91,9 +97,9 @@
         <progress id="cyn-voice-progress" aria-label="Cyn's voice download" max="1" value="0" hidden></progress>
         <small id="cyn-voice-status" role="status"></small>
         <small>An original robot voice, not the show's actor. What she says never leaves this device. Best on Wi-Fi. <a href="vendor/voice/LICENSES.txt" target="_blank" rel="noopener">Credits</a></small>
-        </section>
-        <section class="device-ai-panel" aria-labelledby="device-ai-title">
-        <h4 id="device-ai-title">Cyn · On-device AI <span>Optional</span></h4>
+        </details>
+        <details class="device-ai-panel fold" data-box="ai">
+        <summary><h4>Cyn's on-device AI</h4><span class="fold-brief" id="device-ai-brief"></span></summary>
         <p>Small wave. A little brain, right here. No key. No chat server.</p>
         <label for="device-ai-model" class="sub-label">Choose a download (plus 17 MB engine)</label>
         <div class="input-row">
@@ -108,10 +114,11 @@
         <p class="device-ai-note" id="device-ai-note"></p>
         <small>CPU/WASM on this device, not WebGPU. Downloads contact Hugging Face; local prompts stay here. Files may be cleared by Safari. Photos still need Gemini. Small models can be wrong.</small>
         <small>Liquid AI models · <a href="vendor/LFM-LICENSE.txt" target="_blank" rel="noopener">LFM Open License v1.0</a> (personal use permitted).</small>
-        </section>
-        <small>When on-device AI is enabled, text chat stays here. Otherwise a saved Gemini key sends your current message and previous Gemini-chat turns to Google. Photos always use Google. Built-in replies, on-device conversations and older untagged history stay local; Gemini cannot follow up on them.</small>
-        <label for="photo-input" class="sub-label">Attach Photo / Sketch</label>
+        </details>
+        <details class="device-ai-panel fold" data-box="photo">
+        <summary><h4>Attach photo or sketch</h4></summary>
         <input id="photo-input" aria-label="Attach photo or sketch" type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" />
+        </details>
       </div>
 
       <!-- Night -->
@@ -217,6 +224,8 @@
     </section>
   </main>
 
+  <canvas id="solver-ring" aria-hidden="true"></canvas>
+
   <div id="sprite-stage">
     <img id="cyn-sprite" src="sprites/shime1_1.png" alt="Mascot" />
     <div id="cyn-bubble" aria-hidden="true"></div>
@@ -233,6 +242,7 @@
   <script src="js/device-ai.js"></script>
   <script src="js/lookup.js"></script>
   <script src="js/ai.js"></script>
+  <script src="js/solver.js"></script>
   <script src="js/cyn-voice.js"></script>
   <script src="js/app.js"></script>
   <script src="js/voice.js"></script>
