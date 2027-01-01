@@ -32,10 +32,21 @@ try:
     def check(text,contains):
       reply=ask(text);assert contains.lower() in reply.lower(),(text,reply,contains)
       return reply
+    check('who are you','Cyn')
+    assert 'Jarvis' not in page.locator('.msg.ai').last.text_content()
     check('add party hats to my tasks','party hats')
     assert state()['tasks']==['party hats'] and not state()['materials']
     check('show my tasks','party hats')
+    page.get_by_role('button',name='Planning',exact=True).click()
+    page.get_by_role('button',name='Next 2 Hours',exact=True).click()
+    assert 'party hats' in page.locator('.msg.ai').last.text_content()
+    assert page.evaluate("CynPersona.actions.some(a=>state.chats.at(-1).text.startsWith(a))")
+    page.get_by_role('button',name='Copy Markdown',exact=True).click()
+    assert page.locator('.msg.ai').last.text_content().split('. ',1)[1].startswith('Markdown checklist ready:')
+    assert '- [ ] party hats' in page.locator('.msg.ai').last.text_content()
+    assert not page.evaluate('!!state.chats.at(-1).cloud')
     page.screenshot(path=str(out/'after-tasks.png'))
+    check('add eggs to my shopping list','Added "eggs" to your tasks');check('remove eggs from my shopping list','Removed "eggs"')
     check('add milk to tasks','milk');check('remove milk from tasks','Removed')
     assert 'milk' not in state()['tasks']
     check('add Dune to my books','books')
@@ -100,6 +111,7 @@ try:
     check('My favorite planet is Saturn','Stand-in')
     assert 'UNSPOKEN_PRIVATE_FACT_7D6' not in json.dumps(payloads[-1])
     assert 'Saved memory:' not in payloads[-1]['systemInstruction']['parts'][0]['text']
+    assert 'flat, polite, childlike' in payloads[-1]['systemInstruction']['parts'][0]['text']
     check('Which planet did I just name','Stand-in')
     contents=payloads[-1]['contents']
     assert any('My favorite planet is Saturn' in p.get('text','') for turn in contents for p in turn['parts'])

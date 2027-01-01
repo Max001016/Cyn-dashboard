@@ -82,9 +82,7 @@
         const list = state.tasks.slice(0, 3).map((t, i) => `${i + 1}. ${t}`).join('\n') || 'No tasks queued yet.';
         reply = `${cue} Next 2 Hours Focus:\n${list}`;
       }
-      state.chats.push({ role: 'ai', text: reply });
-      saveState();
-      renderChats();
+      appendReply(reply);
     }
 
     function copyTasksMarkdown() {
@@ -92,9 +90,7 @@
         ? state.tasks.map(t => `- [ ] ${t}`).join('\n')
         : '- [ ] (No tasks yet)';
       if (navigator.clipboard) navigator.clipboard.writeText(md).catch(() => {});
-      state.chats.push({ role: 'ai', text: `Markdown checklist ready:\n${md}` });
-      saveState();
-      renderChats();
+      appendReply(`Markdown checklist ready:\n${md}`);
     }
 
     /* 3-Stage Watchlist + Book Page Tracker */
@@ -316,8 +312,8 @@
         if (!clean) return;
         const utter = new SpeechSynthesisUtterance(clean);
         if (selectedVoice) utter.voice = selectedVoice;
-        utter.pitch = 1.25;
-        utter.rate = 0.9;
+        utter.pitch = CynPersona.voice.pitch;
+        utter.rate = CynPersona.voice.rate;
         try { speechSynthesis.speak(utter); } catch (_) {}
       });
     }

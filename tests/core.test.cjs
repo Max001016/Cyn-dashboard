@@ -39,13 +39,13 @@ test('storage failure rolls back previous fields',() => {
 });
 test('history includes prior turns with API roles and actual photo bytes',() => {
   const image={mimeType:'image/png',data:'fixture'};
-  const contents=buildContents([{role:'ai',text:'orphan'},{role:'user',text:'My name is Max'},{role:'ai',text:'Hello'},{role:'user',text:'Who am I?'}],image);
+  const contents=buildContents([{role:'ai',text:'orphan',cloud:true},{role:'user',text:'My name is Max',cloud:true},{role:'ai',text:'Hello',cloud:true},{role:'user',text:'Who am I?',cloud:true}],image);
   assert.deepEqual(contents.map(x=>x.role),['user','model','user']);
   assert.equal(contents[0].parts[0].text,'My name is Max');
   assert.deepEqual(contents.at(-1).parts.at(-1),{inlineData:image});
 });
 test('request history is bounded and adjacent roles consolidated',() => {
-  const contents=buildContents(Array.from({length:60},(_,i)=>({role:'user',text:String(i)})));
+  const contents=buildContents(Array.from({length:60},(_,i)=>({role:'user',text:String(i),cloud:true})));
   assert.equal(contents.length,1);assert.equal(contents[0].parts.length,40);
 });
 test('PR 1 offline brain handles memory, recall, tasks and curly apostrophes',() => {
@@ -59,4 +59,30 @@ test('unreadable facts are preserved for recovery',() => {
   global.localStorage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
   assert.deepEqual(data.load().facts,[]);
   assert.equal(map.get('jarvis_facts_recovery'),'{broken');
+});
+
+test('cloud history excludes local, untagged and fallback turns, and merges remaining roles',() => {
+  const contents=buildContents([
+    {role:'user',text:'OLD_PRIVATE'}, {role:'ai',text:'LOCAL_SECRET'},
+    {role:'user',text:'cloud question',cloud:true},
+    {role:'ai',text:'visible saved-list confirmation',cloud:true,cloudText:'original cloud answer'},
+    {role:'user',text:'device-only question'}, {role:'ai',text:'device-only answer'},
+    {role:'user',text:'failed cloud question',cloud:true}, {role:'ai',text:'PRIVATE offline fallback'},
+    {role:'user',text:'follow-up',cloud:true}
+  ]);
+  assert.deepEqual(contents.map(c=>c.role),['user','model','user']);
+  assert.deepEqual(contents.at(-1).parts,[{text:'failed cloud question'},{text:'follow-up'}]);
+  assert.equal(contents[1].parts[0].text,'original cloud answer');
+  assert.doesNotMatch(JSON.stringify(contents),/PRIVATE|LOCAL_SECRET|device-only|saved-list confirmation/);
+});
+test('cloud provenance survives backup validation; legacy and malformed flags stay local',() => {
+  assert.deepEqual(data.validateBackup({chats:[
+    {role:'ai',text:'visible',cloud:true,cloudText:'original'},
+    {role:'user',text:'legacy'},
+    {role:'user',text:'not a boolean',cloud:'true',cloudText:'never send'}
+  ]}).chats,[
+    {role:'ai',text:'visible',cloud:true,cloudText:'original'},
+    {role:'user',text:'legacy'},
+    {role:'user',text:'not a boolean'}
+  ]);
 });

@@ -8,6 +8,7 @@
       renderBooks();
       renderTrainingLogs();
       renderOfflineIndex();
+      DeviceAI.render();
     }
     initUI();
 

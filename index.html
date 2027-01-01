@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>JARVIS // Cybernetic OS</title>
+  <title>Cyn // Cybernetic OS</title>
 
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -18,7 +18,7 @@
 
   <header>
     <div class="mode-bar" id="mode-bar">
-      <span class="hud-brand">// JARVIS OS</span>
+      <span class="hud-brand">// CYN OS</span>
       <button class="active" onclick="setMode('base', this)">Base</button>
       <button onclick="setMode('night', this)">Night</button>
       <button onclick="setMode('planning', this)">Planning</button>
@@ -44,7 +44,7 @@
         <h3 id="mode-title">Base Mode</h3>
         <div class="btn-row">
           <select id="voice-select" aria-label="Speech voice" style="max-width:170px;"></select>
-          <button onclick="speakText('Voice check. System online.')">Test Voice</button>
+          <button onclick="speakText('Small wave. I am Cyn. Voice check complete.')">Test Voice</button>
         </div>
       </div>
 
@@ -55,6 +55,7 @@
         <button id="mic-btn" onclick="toggleVoice()">🎙 Mic</button>
         <button onclick="sendMessage()">Send</button>
       </div>
+      <small id="reply-engine" role="status"></small>
       <small id="storage-status" role="status"></small>
       <small id="mic-status" style="color:var(--muted);">HUD: READY · Natural intent matcher active · 4s silence buffer.</small>
     </section>
@@ -65,12 +66,32 @@
       <div id="panel-base" class="mode-panel active">
         <h3>Base Mode // Core</h3>
         <p style="color:var(--muted); font-size:0.88rem;">Describe a problem, ask a question, or say what you want to save—it matches your intent, suggests next steps, and updates lists directly.</p>
-        <label for="api-key-input" class="sub-label">AI API Key (stored locally in browser only)</label>
+        <label for="api-key-input" class="sub-label">Gemini API key · optional cloud chat &amp; photos</label>
         <div class="input-row">
           <input type="password" id="api-key-input" aria-label="Gemini API key" placeholder="Paste API key (optional)..." />
           <button onclick="saveApiKey()">Save Key</button>
           <button onclick="resetMemory()">Reset Memory</button>
         </div>
+        <section class="device-ai-panel" aria-labelledby="device-ai-title">
+        <h4 id="device-ai-title">Cyn · On-device AI <span>Optional</span></h4>
+        <p>Small wave. A little brain, right here. No key. No chat server.</p>
+        <label for="device-ai-model" class="sub-label">Choose a download (plus 17 MB engine)</label>
+        <div class="input-row">
+          <select id="device-ai-model" aria-label="Offline AI size">
+            <option value="light">Light · 219 MB + 17 MB engine</option>
+            <option value="smart">Smart · 446 MB + 17 MB engine</option>
+          </select>
+          <button id="device-ai-main" onclick="DeviceAI.press()">Download</button>
+          <button id="device-ai-toggle" onclick="DeviceAI.toggle()" hidden>Turn Off / Stop Reply</button>
+          <button id="device-ai-delete" onclick="DeviceAI.remove()" hidden>Delete Offline AI</button>
+        </div>
+        <progress id="device-ai-progress" aria-label="Offline AI download" max="1" value="0" hidden></progress>
+        <small id="device-ai-status" role="status"></small>
+        <p class="device-ai-note">Experimental on iPhone 14. Uses extra memory and battery; Safari may reload this page. Light uses less memory; Smart usually gives better answers. If interrupted, AI stays off until you tap Try Again.</p>
+        <small>CPU/WASM on this device, not WebGPU. Downloads contact Hugging Face; local prompts stay here. Files may be cleared by Safari. Photos still need Gemini. Small models can be wrong.</small>
+        <small>Liquid AI models · <a href="vendor/LFM-LICENSE.txt" target="_blank" rel="noopener">LFM Open License v1.0</a> (personal use permitted).</small>
+        </section>
+        <small>When on-device AI is enabled, text chat stays here. Otherwise a saved Gemini key sends your current message and previous Gemini-chat turns to Google. Photos always use Google. Built-in replies, on-device conversations and older untagged history stay local; Gemini cannot follow up on them.</small>
         <label for="photo-input" class="sub-label">Attach Photo / Sketch</label>
         <input id="photo-input" aria-label="Attach photo or sketch" type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" />
       </div>
@@ -187,6 +208,8 @@
   <script src="js/catalog.js"></script>
   <script src="js/commands.js"></script>
   <script src="js/timer.js"></script>
+  <script src="js/persona.js"></script>
+  <script src="js/device-ai.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/app.js"></script>
   <script src="js/mascot.js"></script>
