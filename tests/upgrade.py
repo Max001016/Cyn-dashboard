@@ -39,9 +39,9 @@ with tempfile.TemporaryDirectory() as tmp:
       }""")
       active[0]=str(root)
       page.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update())')
-      wait_until(page,"navigator.serviceWorker.getRegistration().then(async r=>await caches.has('cyn-dashboard-v10')&&!r.installing&&!r.waiting&&r.active.state==='activated')")
+      wait_until(page,"navigator.serviceWorker.getRegistration().then(async r=>await caches.has('cyn-dashboard-v11')&&!r.installing&&!r.waiting&&r.active.state==='activated')")
       # The internet drops right after the update, before the new version has saved any image.
-      assert not page.evaluate("caches.open('cyn-dashboard-v10').then(c=>c.match('sprites/shime1.png')).then(Boolean)")
+      assert not page.evaluate("caches.open('cyn-dashboard-v11').then(c=>c.match('sprites/shime1.png')).then(Boolean)")
       def offline_reload():
         ctx.set_offline(True);page.reload();page.wait_for_function("typeof sending !== 'undefined'")
         assert page.evaluate("new Promise(d=>{const i=new Image();i.onload=()=>d(true);i.onerror=()=>d(false);i.src='sprites/shime1.png'})"),'no sprite offline'
@@ -56,12 +56,12 @@ with tempfile.TemporaryDirectory() as tmp:
       assert state['books'][0]['page']==42
       assert state['watchlist']==[{'title':'Legacy Movie','stage':'To Watch'}]
       for file in ['styles.css',*['js/'+p.name for p in (root/'js').glob('*.js')]]:
-        assert page.evaluate("(file)=>caches.open('cyn-dashboard-v10').then(c=>c.match(file).then(Boolean))",file),file
+        assert page.evaluate("(file)=>caches.open('cyn-dashboard-v11').then(c=>c.match(file).then(Boolean))",file),file
       # The old copy goes only once every image is saved again.
       wait_until(page,"caches.keys().then(k=>!k.includes('cyn-dashboard-v1'))")
-      assert page.evaluate("caches.open('cyn-dashboard-v10').then(c=>c.match('sprites/shime33l.png')).then(Boolean)")
+      assert page.evaluate("caches.open('cyn-dashboard-v11').then(c=>c.match('sprites/shime33l.png')).then(Boolean)")
       offline_reload()
       assert not errors,errors
-      print('PASS: actual main 41fda1b v1 -> v10 update; facts, tasks, books and string watchlist preserved; all CSS/JS cached; offline reload right after the update and again later; 0 page errors')
+      print('PASS: actual main 41fda1b v1 -> v11 update; facts, tasks, books and string watchlist preserved; all CSS/JS cached; offline reload right after the update and again later; 0 page errors')
       b.close()
   finally: server.shutdown()

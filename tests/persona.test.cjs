@@ -42,3 +42,21 @@ test('Gemini keeps original wording and honest limits',() => {
 test('speech uses a modest system-voice adjustment, not an actor recording',() => {
   assert.equal(persona.voice.pitch,1.1);assert.equal(persona.voice.rate,0.83);
 });
+const everyList=() => [...persona.kinds.map(k => typeof k[2] === 'function' ? k[2]() : k[2]).filter(list => list.length),
+  ...[...persona.first,...persona.talk].map(row => row[2]).filter(Array.isArray),...Object.values(persona.hellos),...Object.values(persona.chatter),persona.gone];
+test('every list has more sweet lines than creepy ones, and comfort is never creepy',() => {
+  for (const list of everyList()) {
+    const creepy=list.filter(persona.isCreepy).length;
+    assert.ok(list.length-creepy > creepy,String(list[0]));assert.equal(new Set(list).size,list.length);
+  }
+  for (const row of [...persona.first,...persona.talk]) if (row[3] === 'gentle') assert.ok(!row[2].some(persona.isCreepy),row[2][0]);
+  assert.ok(!persona.chatter.gentle.some(persona.isCreepy));
+});
+test('creepy lines are rare, spread out, and do still happen',() => {
+  const lists=everyList().filter(list => list.some(persona.isCreepy));let count=0,since=3;
+  for (let i=0;i<6000;i++) {
+    if (!persona.isCreepy(persona.sayLine(lists[i%lists.length]))) { since++;continue; }
+    assert.ok(since >= 3 || count === 0,'at least three other lines in between');since=0;count++;
+  }
+  assert.ok(count > 6000*0.11 && count < 6000*0.21,String(count));
+});
