@@ -37,6 +37,14 @@ try:
     check('add party hats to my tasks','party hats')
     assert state()['tasks']==['party hats'] and not state()['materials']
     check('show my tasks','party hats')
+    page.get_by_role('button',name='Planning',exact=True).click()
+    page.get_by_role('button',name='Next 2 Hours',exact=True).click()
+    assert 'party hats' in page.locator('.msg.ai').last.text_content()
+    assert page.evaluate("CynPersona.actions.some(a=>state.chats.at(-1).text.startsWith(a))")
+    page.get_by_role('button',name='Copy Markdown',exact=True).click()
+    assert page.locator('.msg.ai').last.text_content().startswith('Head tilt. Markdown checklist ready:')
+    assert '- [ ] party hats' in page.locator('.msg.ai').last.text_content()
+    assert not page.evaluate('!!state.chats.at(-1).cloud')
     page.screenshot(path=str(out/'after-tasks.png'))
     check('add milk to tasks','milk');check('remove milk from tasks','Removed')
     assert 'milk' not in state()['tasks']
