@@ -38,8 +38,8 @@
       return image;
     });
 
-    const TICK_MS = 220, GROUND = 8;
-    let posX = 20, posY = GROUND, vx = 5, vy = 0;
+    const TICK_MS = 220, GROUND = 8, WALK_STEP = 7;
+    let posX = 20, posY = GROUND, vx = WALK_STEP, vy = 0;
     let stateAction = 'walk', actionFrames = getActionFrames('walk');
     let subFrameIdx = 0, ticksInState = 0, globalErrors = 0, playsLeft = 0;
     let restAfterLanding = '', afterStop = '', plan = '', lastDone = '', stepsLeft = 20, climbTop = 0;
@@ -224,7 +224,7 @@
         posY += 5;
         if (posY >= Math.min(climbTop, b.maxY)) {
           posY = Math.min(posY, b.maxY);
-          vx = action === 'climbRight' ? -5 : 5;
+          vx = action === 'climbRight' ? -WALK_STEP : WALK_STEP;
           clampToRoom();
           switchAction('fall');
         }

@@ -32,9 +32,9 @@ try:
       return order
     # As the page opens, before the test touches anything.
     assert set(s['a'] for s in run(600))-{'walk','stand'},'she does something by herself after opening'
-    for start,wall,right in [(5,'climbRight',True),(-5,'climbLeft',False)]:
+    for start,wall,right in [(7,'climbRight',True),(-7,'climbLeft',False)]:
       page.evaluate("v=>{posX=150;posY=GROUND;vx=v;Math.random=()=>0.99;switchAction('walk');plan='climb'}",start)
-      steps=run(40)
+      steps=run(10)
       assert all(flipped(s)==right for s in steps if s['a']=='walk'),'she walks facing where she goes'
       while steps[-1]['a']=='walk':steps+=run(1)
       steps+=run(20);shot(wall)
@@ -51,7 +51,7 @@ try:
       # She is on the floor for one full step before the landing starts.
       assert steps[steps.index(land[0])-1]['y']==8
     # Left alone she mixes things up. Seeded, so every run sees the same two hours.
-    page.evaluate("let seed=7;Math.random=()=>(seed=(seed*16807)%2147483647)/2147483647;posX=150;posY=GROUND;vx=5;switchAction('walk')")
+    page.evaluate("let seed=7;Math.random=()=>(seed=(seed*16807)%2147483647)/2147483647;posX=150;posY=GROUND;vx=WALK_STEP;switchAction('walk')")
     steps=run(32000);order=squash(steps);done=[a for a in order if a not in('walk','stand','fall','land')]
     count={a:done.count(a) for a in set(done)};print('two hours:',count)
     still=('tea','lay','sit','hologram','planet')
@@ -75,6 +75,7 @@ try:
     for s in stops:assert not any(x==y==z for x,y,z in zip(s,s[1:],s[2:])),s
     assert {f for s in stops for f in s}==set(page.evaluate('Object.values(FIDGETS).flat()'))
     walks=[s for s in steps if s['a']=='walk']
+    assert {abs(s['vx']) for s in walks}=={7},'one walking speed, also after a climb'
     turns=sum(1 for a,b in zip(walks,walks[1:]) if a['vx']!=b['vx'])
     assert turns>20,turns
     tops=[a['y'] for a,b in zip(steps,steps[1:]) if a['a'].startswith('climb') and b['a']=='fall']
