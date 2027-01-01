@@ -201,7 +201,7 @@
     for (const name of VOICES) { const found=english.find(voice => name.test(voice.name.replace(/^Microsoft /,'')));if (found) return found; }
     return english.find(voice => /^en[-_]US$/i.test(voice.lang)) || english[0] || null;
   }
-  const persona={partOfDay,pickVoice,timerDone:'Ding. Your timer is done.',isCreepy,address,places,plain,sayLine,aside,asides,withoutAside,kinds,talk,first,gone,greeting,idle,stretch,firstReply,isSerious,moodOf,moodHint,chatter,hellos,actions,instruction,smallInstruction,examples,action,bare,reply,local,smallTalk,voice:{pitch:1.1,rate:0.83}};
+  const persona={partOfDay,pickVoice,timerDone:'Ding. Your timer is done.',isCreepy,address,places,plain,sayLine,aside,asides,withoutAside,kinds,talk,first,gone,greeting,idle,stretch,firstReply,isSerious,moodOf,moodHint,chatter,hellos,actions,instruction,smallInstruction,examples,action,bare,reply,local,smallTalk,voice:{pitch:1,rate:0.83}};
   root.CynPersona=persona;
   if (typeof module !== 'undefined' && module.exports) module.exports=persona;
 })(globalThis);

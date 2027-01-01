@@ -71,6 +71,7 @@ function openMic(SpeechRec,isRetry) {
     clearTimeout(session.timer);clearTimeout(micSendTimer);
     session.heard=Array.from(event.results,result => result[0].transcript.trim()).filter(Boolean).join(' ');
     document.getElementById('chat-input').value=session.heard;
+    SolverRing.heard();
     if (session.stopping) session.timer=setTimeout(() => { if (current()) closeMic(); },STOP_MS);
     else micSendTimer=setTimeout(sendHeard,SEND_AFTER_MS);
   };

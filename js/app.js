@@ -354,6 +354,7 @@
 
     function stopTalking() {
       CynVoice.stop();
+      SolverRing.deviceVoice(false);
       try { window.speechSynthesis?.cancel(); } catch (_) { /* no voice on this device */ }
     }
     /* Her own voice when it is on this device and he did not pick another one. */
@@ -378,6 +379,8 @@
         else utter.lang = 'en-US';
         utter.pitch = CynPersona.voice.pitch;
         utter.rate = CynPersona.voice.rate;
+        utter.onstart = () => SolverRing.deviceVoice(true);
+        utter.onboundary = () => SolverRing.deviceWord();
         try { speechSynthesis.speak(utter); } catch (_) {}
       });
     }

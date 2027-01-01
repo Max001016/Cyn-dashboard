@@ -64,9 +64,11 @@
         <button id="mic-btn" onclick="toggleVoice()">🎙 Mic</button>
         <button onclick="sendMessage()">Send</button>
       </div>
-      <small id="reply-engine" role="status"></small>
-      <small id="storage-status" role="status"></small>
-      <small id="mic-status" style="color:var(--muted);">HUD: READY · Natural intent matcher active · 4s silence buffer.</small>
+      <div class="hud-lines">
+        <small id="reply-engine" role="status"></small>
+        <small id="storage-status" role="status"></small>
+        <small id="mic-status" style="color:var(--muted);">HUD: READY · Natural intent matcher active · 4s silence buffer.</small>
+      </div>
     </section>
 
     <!-- Active Mode Panel -->
@@ -222,6 +224,8 @@
     </section>
   </main>
 
+  <canvas id="solver-ring" aria-hidden="true"></canvas>
+
   <div id="sprite-stage">
     <img id="cyn-sprite" src="sprites/shime1_1.png" alt="Mascot" />
     <div id="cyn-bubble" aria-hidden="true"></div>
@@ -238,6 +242,7 @@
   <script src="js/device-ai.js"></script>
   <script src="js/lookup.js"></script>
   <script src="js/ai.js"></script>
+  <script src="js/solver.js"></script>
   <script src="js/cyn-voice.js"></script>
   <script src="js/app.js"></script>
   <script src="js/voice.js"></script>

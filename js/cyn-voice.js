@@ -13,6 +13,7 @@ const CynVoice=(() => {
     loader:asset('vendor/voice/ort-wasm-simd-threaded.mjs')
   };
   const SIZES={model:92361116,wasm:14848852,words:2640024,style:522240}, TOTAL=Object.values(SIZES).reduce((sum,size) => sum+size,0);
+  const PAUSE_S=0.45; // her dead pause between sentences
   const HELLO='Small wave. Hello. This is my voice now.';
   const el=id => document.getElementById(id);
   let saved=CynData.getRaw(SAVED_KEY) === '1', worker=null, loaded=false, download=null, talk=0, current=null, playing=[], nextAt=0;
@@ -58,9 +59,9 @@ const CynVoice=(() => {
     useSpeaker('voice',true);
     const buffer=audioCtx.createBuffer(1,samples.length,rate),source=audioCtx.createBufferSource();
     buffer.copyToChannel(samples,0);
-    source.buffer=buffer;source.connect(audioCtx.destination);
+    source.buffer=buffer;source.connect(audioCtx.destination);SolverRing.listen(source);
     nextAt=Math.max(audioCtx.currentTime+0.04,nextAt);
-    source.start(nextAt);nextAt+=buffer.duration+0.22;
+    source.start(nextAt);nextAt+=buffer.duration+PAUSE_S;
     playing.push(source);
     source.onended=() => { playing=playing.filter(other => other !== source);if (!playing.length && !current) useSpeaker('voice',false); };
   }

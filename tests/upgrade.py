@@ -39,13 +39,13 @@ with tempfile.TemporaryDirectory() as tmp:
       }""")
       active[0]=str(root)
       page.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update())')
-      wait_until(page,"navigator.serviceWorker.getRegistration().then(async r=>await caches.has('cyn-dashboard-v14')&&!r.installing&&!r.waiting&&r.active.state==='activated')")
+      wait_until(page,"navigator.serviceWorker.getRegistration().then(async r=>await caches.has('cyn-dashboard-v15')&&!r.installing&&!r.waiting&&r.active.state==='activated')")
       # The internet drops right after the update, before the new version has saved any image.
       # The old page's walking sprite can already have fetched an image through the new version, so go
       # offline first and then clear them: none of the new version's images are saved at this point.
       ctx.set_offline(True)
       left=page.evaluate("""async () => {
-        const c=await caches.open('cyn-dashboard-v14'),images=async()=>(await c.keys()).filter(r=>r.url.includes('/sprites/'));
+        const c=await caches.open('cyn-dashboard-v15'),images=async()=>(await c.keys()).filter(r=>r.url.includes('/sprites/'));
         for(const r of await images()) await c.delete(r);
         return (await images()).length;
       }""")
@@ -64,12 +64,12 @@ with tempfile.TemporaryDirectory() as tmp:
       assert state['books'][0]['page']==42
       assert state['watchlist']==[{'title':'Legacy Movie','stage':'To Watch'}]
       for file in ['styles.css',*['js/'+p.name for p in (root/'js').glob('*.js')]]:
-        assert page.evaluate("(file)=>caches.open('cyn-dashboard-v14').then(c=>c.match(file).then(Boolean))",file),file
+        assert page.evaluate("(file)=>caches.open('cyn-dashboard-v15').then(c=>c.match(file).then(Boolean))",file),file
       # The old copy goes only once every image is saved again.
       wait_until(page,"caches.keys().then(k=>!k.includes('cyn-dashboard-v1'))")
-      assert page.evaluate("caches.open('cyn-dashboard-v14').then(c=>c.match('sprites/shime33l.png')).then(Boolean)")
+      assert page.evaluate("caches.open('cyn-dashboard-v15').then(c=>c.match('sprites/shime33l.png')).then(Boolean)")
       offline_reload()
       assert not errors,errors
-      print('PASS: actual main 41fda1b v1 -> v14 update; facts, tasks, books and string watchlist preserved; all CSS/JS cached; offline reload right after the update and again later; 0 page errors')
+      print('PASS: actual main 41fda1b v1 -> v15 update; facts, tasks, books and string watchlist preserved; all CSS/JS cached; offline reload right after the update and again later; 0 page errors')
       b.close()
   finally: server.shutdown()

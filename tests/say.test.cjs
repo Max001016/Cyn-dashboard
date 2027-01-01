@@ -27,10 +27,11 @@ test('long answers are cut into speakable pieces and nothing is lost',() => {
   const parts=say.sentences(long);assert.ok(parts.every(part => part.length <= 240));assert.equal(parts.join(' ').replace(/\s+/g,' '),long);
   assert.deepEqual(say.sentences('Giggle. It is 3.5 miles. I see you'),['Giggle. It is 3.5 miles.','I see you']);
 });
-test('the robot effect steadies the pitch without flattening it, and survives silence',() => {
+test('the robot effect is low and flat with a turn at the end, and survives silence',() => {
   const rate=24000,voice=Float32Array.from({length:rate*2},(_,i) => { const hz=180+60*Math.sin(i/rate*3);let v=0;for (let k=1;k<9;k++) v+=Math.sin(2*Math.PI*hz*k*i/rate)/k;return v*0.2; });
   const out=robot(voice,rate),heard=pitchTrack(out,rate).f.filter(Boolean).sort((a,b) => a-b),at=share => heard[Math.floor(heard.length*share)];
-  assert.ok(at(0.5) > 260 && at(0.5) < 300,at(0.5));const spread=at(0.75)/at(0.25);assert.ok(spread > 1.1 && spread < 1.35,String(spread)); // 1.6 going in
+  assert.ok(at(0.5) > 210 && at(0.5) < 235,at(0.5));const spread=at(0.75)/at(0.25);assert.ok(spread < 1.1,String(spread)); // 1.6 going in
+  const end=seed => pitchTrack(robot(voice,rate,{seed,glitch:0}),rate).f.filter(Boolean).slice(-6)[0];assert.ok(end(1)/end(3) > 1.1,'up on some lines, down on others');
   assert.ok(out.every(v => Number.isFinite(v) && Math.abs(v) <= 0.86));
   assert.equal(robot(new Float32Array(rate),rate).length,0);
   const clean=robot(voice,rate,{glitch:0}).length;let stuck=0;

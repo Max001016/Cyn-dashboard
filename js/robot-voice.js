@@ -1,8 +1,9 @@
 /* Turns a clear voice into her small robot one: a steadier pitch, smaller mouth, a light metal edge.
-   Max picked the voice by ear (sample C), then asked for less robot and less stutter, then a little of the robot back. Original
-   sound effect, no actor's voice. `glitch` is the chance that one sentence sticks, once. */
+   Original sound effect, no actor's voice. Max tunes it by ear; his latest pick is low and very flat,
+   with a lift or drop at the end of each line. `ending` is that lift in semitones, and `glitch` is the
+   chance that one sentence sticks, once. */
 (function(root) {
-  const CYN={pitch:280,formant:1.13,expression:0.25,metal:0.33,ring:0.11,ringHz:70,glitch:0.1,slow:1,seed:3};
+  const CYN={pitch:222,formant:1.03,expression:0.1,ending:1.5,metal:0.33,ring:0.11,ringHz:70,glitch:0.1,slow:1,seed:3};
   function pitchTrack(x,sr) {
     const hop=Math.round(sr*0.01),win=Math.round(sr*0.03),lo=Math.floor(sr/420),hi=Math.ceil(sr/90),out=[];
     let peak=0;for (const v of x) peak=Math.max(peak,Math.abs(v));
@@ -22,6 +23,8 @@
     const {f,hop}=pitchTrack(x,sr),voiced=f.filter(Boolean).sort((a,b) => a-b),mid=voiced[voiced.length>>1] || 200;
     const stretch=o.slow || 1,n=Math.round(x.length*stretch),y=new Float32Array(n+sr),w=new Float32Array(n+sr);
     const near=(t,T) => { let b=t,m=-1;for (let i=Math.max(0,t-(T>>1));i<Math.min(x.length,t+(T>>1));i++) if (x[i]>m) { m=x[i];b=i; } return b; };
+    let lastVoice=0;f.forEach((hertz,i) => { if (hertz) lastVoice=i*hop; });
+    const lift=o.ending*(o.seed%3 ? 1 : -1);
     // Put one short slice of voice at every beat of the new, steady pitch.
     for (let t=0;t<n;) {
       const s=Math.floor(t/stretch),f0=f[Math.floor(s/hop)] || 0,T=Math.round(sr/(f0 || 200));
@@ -32,7 +35,8 @@
         const g=0.5+0.5*Math.cos(Math.PI*i/len);
         y[at]+=(x[j]+(x[j+1]-x[j])*(p-j))*g;w[at]+=g;
       }
-      t+=f0 ? Math.round(sr/(o.pitch*(f0/mid)**o.expression)) : half;
+      const tone=(f0/mid)**o.expression*2**((s > lastVoice-sr*0.22 ? lift : 0)/12);
+      t+=f0 ? Math.round(sr/(o.pitch*tone)) : half;
     }
     for (let i=0;i<y.length;i++) y[i]/=Math.max(w[i],0.6);
     // Metal edge: a very short echo that feeds itself, plus a little ring.

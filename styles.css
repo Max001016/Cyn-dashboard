@@ -467,3 +467,19 @@ body.night-mode { --accent: #c9a227; --text: #c9ced8; --muted: #b39a3c; --border
 body.night-mode #bg-media-stage { opacity: 0.10; }
 body.night-mode #cyn-sprite { filter: brightness(0.72); }
 body.night-mode :is(button.active, .device-tabs button[aria-pressed="true"], .msg.user) { background: #3a3115; color: #ecd9a0; border-color: #7d6a2c; }
+
+/* The Absolute Solver and its ring of keys, bottom right. Cyn walks in front of it. */
+#solver-ring { position: fixed; right: calc(6px + env(safe-area-inset-right)); bottom: calc(6px + env(safe-area-inset-bottom)); width: 220px; height: 220px; z-index: 40; pointer-events: none; transition: opacity 0.25s; background: radial-gradient(closest-side, rgba(6, 6, 3, 0.82) 50%, rgba(6, 6, 3, 0.6) 76%, transparent 98%); }
+body[data-device="ipad"] #solver-ring { width: 180px; height: 180px; }
+body[data-device="iphone"] #solver-ring { width: 104px; height: 104px; }
+@media (max-width: 999px) {
+  #solver-ring.aside[data-mode="idle"] { opacity: 0.28; }
+  main { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+}
+body.night-mode #solver-ring { opacity: 0.6; }
+body.night-mode #solver-ring.aside[data-mode="idle"] { opacity: 0.22; }
+/* iPhone: the chat fits the screen, and the ring has its own corner beside the status lines. */
+body[data-device="iphone"] #chat-box { min-height: 170px; height: clamp(170px, calc(100dvh - 448px), 60dvh); }
+body[data-device="iphone"] header .btn-row { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: 100%; min-width: 0; padding-bottom: 4px; scrollbar-width: none; }
+body[data-device="iphone"] header .btn-row > * { flex: none; }
+body[data-device="iphone"] .hud-lines { min-height: 100px; padding-right: 104px; }

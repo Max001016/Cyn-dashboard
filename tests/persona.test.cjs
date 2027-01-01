@@ -40,7 +40,7 @@ test('Gemini keeps original wording and honest limits',() => {
   assert.match(persona.instruction,/flat, polite, childlike/);assert.match(persona.instruction,/not dialogue from the show/);
 });
 test('speech uses a modest system-voice adjustment, not an actor recording',() => {
-  assert.equal(persona.voice.pitch,1.1);assert.equal(persona.voice.rate,0.83);
+  assert.equal(persona.voice.pitch,1);assert.equal(persona.voice.rate,0.83);
 });
 const everyList=() => [...persona.kinds.map(k => typeof k[2] === 'function' ? k[2]() : k[2]).filter(list => list.length),
   ...[...persona.first,...persona.talk].map(row => row[2]).filter(Array.isArray),...Object.values(persona.hellos),...Object.values(persona.chatter),persona.gone];
