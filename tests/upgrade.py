@@ -41,7 +41,15 @@ with tempfile.TemporaryDirectory() as tmp:
       page.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update())')
       wait_until(page,"navigator.serviceWorker.getRegistration().then(async r=>await caches.has('cyn-dashboard-v11')&&!r.installing&&!r.waiting&&r.active.state==='activated')")
       # The internet drops right after the update, before the new version has saved any image.
-      assert not page.evaluate("caches.open('cyn-dashboard-v11').then(c=>c.match('sprites/shime1.png')).then(Boolean)")
+      # The old page's walking sprite can already have fetched an image through the new version, so go
+      # offline first and then clear them: none of the new version's images are saved at this point.
+      ctx.set_offline(True)
+      left=page.evaluate("""async () => {
+        const c=await caches.open('cyn-dashboard-v11'),images=async()=>(await c.keys()).filter(r=>r.url.includes('/sprites/'));
+        for(const r of await images()) await c.delete(r);
+        return (await images()).length;
+      }""")
+      assert left==0,left
       def offline_reload():
         ctx.set_offline(True);page.reload();page.wait_for_function("typeof sending !== 'undefined'")
         assert page.evaluate("new Promise(d=>{const i=new Image();i.onload=()=>d(true);i.onerror=()=>d(false);i.src='sprites/shime1.png'})"),'no sprite offline'
