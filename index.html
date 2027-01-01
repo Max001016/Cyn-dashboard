@@ -107,13 +107,14 @@
       max-width: 88%;
       line-height: 1.4;
       font-size: 0.95rem;
+      white-space: pre-wrap;
     }
 
     .msg.user { align-self: flex-end; background: #1d4ed8; color: #fff; }
     .msg.ai { align-self: flex-start; background: #0f172a; border: 1px solid var(--border); }
 
     .input-row { display: flex; gap: 6px; flex-wrap: wrap; }
-    .input-row input[type="text"] { flex: 1; min-width: 140px; }
+    .input-row input[type="text"], .input-row input[type="password"] { flex: 1; min-width: 140px; }
 
     .mode-panel { display: none; flex-direction: column; gap: 10px; }
     .mode-panel.active { display: flex; }
@@ -151,21 +152,19 @@
 
     #sprite-stage {
       position: fixed;
-      bottom: 8px;
-      left: 0;
-      width: 100%;
-      height: 110px;
+      inset: 0;
       pointer-events: none;
       z-index: 50;
+      overflow: hidden;
     }
 
     #cyn-sprite {
       position: absolute;
-      bottom: 0;
+      bottom: 8px;
       left: 20px;
       height: 96px;
       image-rendering: pixelated;
-      transition: transform 0.2s linear;
+      transition: transform 0.15s linear;
     }
   </style>
 </head>
@@ -210,6 +209,11 @@
       <div id="panel-base" class="mode-panel active">
         <h3>Base Mode</h3>
         <p style="color:var(--muted); font-size:0.9rem;">Open chat for everyday questions, notes, and ideas. Tap a mode or say a trigger word to switch tools.</p>
+        <label style="font-size:0.85rem; color:var(--muted);">AI API Key (saved locally in this browser only):</label>
+        <div class="input-row">
+          <input type="password" id="api-key-input" placeholder="Paste API key (optional)..." />
+          <button onclick="saveApiKey()">Save Key</button>
+        </div>
         <label style="font-size:0.85rem; color:var(--muted);">Attach Photo / Sketch:</label>
         <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" />
       </div>
@@ -274,7 +278,7 @@
   </main>
 
   <div id="sprite-stage">
-    <img id="cyn-sprite" src="sprites/shime1.png" alt="Mascot" onerror="this.style.display='none'" />
+    <img id="cyn-sprite" src="sprites/shime1.png" alt="Mascot" />
   </div>
 
   <script>
@@ -306,6 +310,16 @@
       watchlist: JSON.parse(localStorage.getItem('jarvis_watchlist')) || [],
       maLogs: JSON.parse(localStorage.getItem('jarvis_ma_logs')) || []
     };
+
+    let apiKey = localStorage.getItem('jarvis_api_key') || '';
+    const apiKeyInput = document.getElementById('api-key-input');
+    if (apiKeyInput && apiKey) apiKeyInput.value = apiKey;
+
+    function saveApiKey() {
+      apiKey = document.getElementById('api-key-input').value.trim();
+      localStorage.setItem('jarvis_api_key', apiKey);
+      alert('API key saved locally on this device.');
+    }
 
     function getRandomCue(mode) {
       const list = MODE_CUES[mode] || MODE_CUES.base;
@@ -368,6 +382,91 @@
       }
     }
 
+    function generateSmartReply(text) {
+      const lower = text.toLowerCase().trim();
+      const cue = getRandomCue(state.mode);
+      const now = new Date();
+
+      if (lower.includes('time')) {
+        const timeStr = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        return `${cue} It is ${timeStr}.`;
+      }
+      if (lower.includes('date') || lower.includes('what day')) {
+        const dateStr = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        return `${cue} Today is ${dateStr}.`;
+      }
+      if (/\b(hi|hello|hey|sup|yo)\b/.test(lower)) {
+        return `${cue} Hello. We are in ${MODE_TITLES[state.mode]}. What do you need?`;
+      }
+      if (lower.includes('who are you') || lower.includes('your name')) {
+        return `${cue} I am your local Jarvis dashboard running in your browser.`;
+      }
+
+      const mathMatch = lower.match(/(\d+(?:\.\d+)?)\s*([+\-*/x])\s*(\d+(?:\.\d+)?)/);
+      if (mathMatch) {
+        const a = parseFloat(mathMatch[1]);
+        const op = mathMatch[2];
+        const b = parseFloat(mathMatch[3]);
+        let res;
+        if (op === '+') res = a + b;
+        else if (op === '-') res = a - b;
+        else if (op === '*' || op === 'x') res = a * b;
+        else if (op === '/') res = b !== 0 ? a / b : 'undefined';
+        return `${cue} ${a} ${op} ${b} equals ${res}.`;
+      }
+
+      if (lower.includes('my tasks') || lower.includes('what do i have to do')) {
+        return state.tasks.length
+          ? `${cue} You have ${state.tasks.length} task(s): ${state.tasks.slice(0, 3).join(', ')}.`
+          : `${cue} Your task list is empty right now.`;
+      }
+      if (lower.includes('my watchlist') || lower.includes('what should i watch')) {
+        return state.watchlist.length
+          ? `${cue} Saved in Library: ${state.watchlist.slice(0, 3).join(', ')}.`
+          : `${cue} Your watchlist is empty.`;
+      }
+      if (lower.includes('last workout') || lower.includes('training log')) {
+        if (!state.maLogs.length) return `${cue} No workouts logged yet.`;
+        const latest = state.maLogs[0];
+        return `${cue} Last logged: ${latest.drill}, ${latest.sets} sets by ${latest.reps} reps on ${latest.date}.`;
+      }
+      if (lower.includes('30 second') || lower.includes('30s')) {
+        startRestTimer(30);
+        return `${cue} Starting a 30 second rest timer.`;
+      }
+      if (lower.includes('60 second') || lower.includes('1 minute') || lower.includes('60s')) {
+        startRestTimer(60);
+        return `${cue} Starting a 60 second rest timer.`;
+      }
+      if (lower.includes('90 second') || lower.includes('90s')) {
+        startRestTimer(90);
+        return `${cue} Starting a 90 second rest timer.`;
+      }
+
+      return `${cue} Offline mode active in ${MODE_TITLES[state.mode]}. Add an AI API key in Base Mode for open-ended answers, or ask for the time, date, math, tasks, or a timer.`;
+    }
+
+    async function askRealAI(text) {
+      const cue = getRandomCue(state.mode);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const prompt = `You are a helpful, clear personal assistant in ${MODE_TITLES[state.mode]}. Begin your reply with "${cue}" and give accurate, concise answers.\n\nUser: ${text}`;
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }]
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || `${cue} No response returned.`;
+      } catch (err) {
+        return `${cue} Network or key error (${err.message}). Falling back to offline check.`;
+      }
+    }
+
     function renderChats() {
       const box = document.getElementById('chat-box');
       box.innerHTML = '';
@@ -380,7 +479,7 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    function sendMessage() {
+    async function sendMessage() {
       const input = document.getElementById('chat-input');
       const text = input.value.trim();
       if (!text) return;
@@ -388,10 +487,9 @@
       autoDetectMode(text);
       state.chats.push({ role: 'user', text });
       input.value = '';
+      renderChats();
 
-      const cue = getRandomCue(state.mode);
-      const reply = `${cue} Logged under ${MODE_TITLES[state.mode]}. Input recorded: "${text}"`;
-
+      const reply = apiKey ? await askRealAI(text) : generateSmartReply(text);
       state.chats.push({ role: 'ai', text: reply });
       saveState();
       renderChats();
@@ -473,7 +571,7 @@
         let interim = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
           if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript + ' ';
-          else interim += event.results[i].transcript;
+          else interim += event.results[i][0].transcript;
         }
         document.getElementById('chat-input').value = (finalTranscript + interim).trim();
 
@@ -613,20 +711,56 @@
     }
 
     const sprite = document.getElementById('cyn-sprite');
-    const frames = ['sprites/shime1.png', 'sprites/shime2.png', 'sprites/shime3.png'];
-    let posX = 20, dir = 1, frameIdx = 0;
+    const TOTAL_FRAMES = 159;
+    const frames = [];
+    for (let i = 1; i <= TOTAL_FRAMES; i++) {
+      frames.push(`sprites/shime${i}.png`);
+    }
 
-    setInterval(() => {
-      if (sprite.style.display === 'none') return;
-      const maxW = Math.max(60, window.innerWidth - 100);
-      posX += dir * 6;
-      if (posX > maxW) dir = -1;
-      if (posX < 10) dir = 1;
-      sprite.style.left = posX + 'px';
-      sprite.style.transform = dir === -1 ? 'scaleX(-1)' : 'scaleX(1)';
+    let posX = 20, posY = 8, vx = 6, vy = 0;
+    let walkMode = 'walk', frameIdx = 0, failedCount = 0;
+
+    sprite.onerror = () => {
+      failedCount++;
+      if (failedCount >= frames.length) {
+        sprite.style.display = 'none';
+        return;
+      }
       frameIdx = (frameIdx + 1) % frames.length;
       sprite.src = frames[frameIdx];
-    }, 350);
+    };
+
+    setInterval(() => {
+      if (sprite.style.display === 'none' || frames.length === 0) return;
+      const maxX = Math.max(60, window.innerWidth - 100);
+      const maxY = Math.max(120, window.innerHeight - 130);
+
+      if (walkMode === 'walk') {
+        posX += vx;
+        posY = 8;
+        sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+        if (posX >= maxX) { posX = maxX; walkMode = 'climbRight'; vy = 6; }
+        else if (posX <= 4) { posX = 4; walkMode = 'climbLeft'; vy = 6; }
+      } else if (walkMode === 'climbRight') {
+        posY += vy;
+        sprite.style.transform = 'rotate(-90deg)';
+        if (posY >= maxY) { walkMode = 'fall'; vx = -5; }
+      } else if (walkMode === 'climbLeft') {
+        posY += vy;
+        sprite.style.transform = 'rotate(90deg)';
+        if (posY >= maxY) { walkMode = 'fall'; vx = 5; }
+      } else if (walkMode === 'fall') {
+        posY -= 12;
+        posX += vx;
+        sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+        if (posY <= 8) { posY = 8; walkMode = 'walk'; }
+      }
+
+      sprite.style.left = posX + 'px';
+      sprite.style.bottom = posY + 'px';
+      frameIdx = (frameIdx + 1) % frames.length;
+      sprite.src = frames[frameIdx];
+    }, 220);
 
     function initUI() {
       renderChats();
