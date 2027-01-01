@@ -35,6 +35,8 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 - `js/brain.js`: PR #1's offline memory parser and search functions.
 - `js/catalog.js`: mode metadata, original offline capability index and search.
 - `js/ai.js`: bounded chat history, API calls, single-request photos, offline fallback.
+- `js/device-ai.js`: optional language model that runs on the device; downloads, loads and asks it.
+- `vendor/wllama/`: the engine for it (wllama 4.1.0, MIT, unmodified). Keep both files at the same version.
 - `js/timer.js`: deadline-based rest timer.
 - `js/app.js`: lists, mode controls, voice controls and rendering.
 - `js/mascot.js`: original Cyn sprite movement and interaction.
@@ -43,7 +45,7 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 
 Scripts are classic scripts in the order shown in index.html: there is no bundler.
 Existing inline button hooks still work. If copying files manually, copy **all**
-of index.html, styles.css, js/ and sw.js, not index.html alone. Keep the original
+of index.html, styles.css, js/, vendor/ and sw.js, not index.html alone. Keep the original
 image files and sprites/ folder. Prefer merging the reviewed PR so nothing is missed.
 
 ## Data and privacy
@@ -78,3 +80,20 @@ block sound; this is not a background alarm or safety-critical timer.
 
 Offline use requires one successful online visit. When changing cached image
 files under the same names, bump the cache VERSION in sw.js.
+
+## On-device AI
+
+Base mode has an optional download from Hugging Face: LFM2 700M (Smart, 446 MB) or
+LFM2.5 350M (Light, 219 MB). After that, chat runs on the device with no key and
+nothing sent anywhere. Commands, math, timers, the clock and exact memory matches are
+still answered without it. With a Gemini key set, Gemini goes first and the on-device
+AI takes over when that fails. It is a small model: it gets facts wrong, and it cannot
+see photos or change lists.
+
+If the browser closes the page mid-answer, the AI stays off at the next visit until
+Try Again is pressed. Safari and the Home Screen app keep separate storage, so download
+it in the one you use. The browser may clear it if storage runs low or the page goes unused.
+
+`python tests/device_ai_real.py webkit smart` downloads the real model and chats with
+the server off. The models use the LFM Open License v1.0, which limits commercial use
+by companies over $10M revenue.

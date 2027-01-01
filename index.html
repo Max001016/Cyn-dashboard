@@ -71,6 +71,17 @@
           <button onclick="saveApiKey()">Save Key</button>
           <button onclick="resetMemory()">Reset Memory</button>
         </div>
+        <label for="device-ai-model" class="sub-label">Offline AI (runs on this device)</label>
+        <div class="input-row">
+          <select id="device-ai-model" aria-label="Offline AI size">
+            <option value="smart">Smart, 446 MB (recommended)</option>
+            <option value="light">Light, 219 MB (faster, simpler)</option>
+          </select>
+          <button id="device-ai-main" onclick="DeviceAI.press()">Download</button>
+          <button id="device-ai-delete" onclick="DeviceAI.remove()" hidden>Delete Offline AI</button>
+        </div>
+        <progress id="device-ai-progress" aria-label="Offline AI download" max="1" value="0" hidden></progress>
+        <small id="device-ai-status" role="status"></small>
         <label for="photo-input" class="sub-label">Attach Photo / Sketch</label>
         <input id="photo-input" aria-label="Attach photo or sketch" type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" />
       </div>
@@ -187,6 +198,7 @@
   <script src="js/catalog.js"></script>
   <script src="js/commands.js"></script>
   <script src="js/timer.js"></script>
+  <script src="js/device-ai.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/app.js"></script>
   <script src="js/mascot.js"></script>

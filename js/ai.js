@@ -31,9 +31,33 @@ async function askRealAI(text,image) {
     return applyAiActionTags(answer);
   } catch (err) {
     // Never feed hidden system instructions back through the local intent matcher.
-    const offline=image ? 'I could not analyze this photo. Reattach it to try again when AI is available.' : generateSmartReply(text);
+    const offline=image ? 'I could not analyze this photo. Reattach it to try again when AI is available.' : await answerOffline(text);
     return `${offline}\n(Answered offline: ${err.name === 'AbortError' ? 'AI request timed out' : err.message}.)`;
   } finally { clearTimeout(timeout); }
+}
+/* No internet needed: the on-device AI when it is saved, otherwise the built-in replies.
+   Exact answers (clock, a full match in memory) never go through the model. */
+async function answerOffline(text) {
+  if (!DeviceAI.ready()) return generateSmartReply(text);
+  const exact=clockReply(text) || recallFromMemory(text,1);
+  if (exact) return exact;
+  const facts=CynBrain.bestMatches(text,state.facts,0).map(fact => fact.text);
+  showPendingReply('Thinking...');
+  try { return await DeviceAI.ask(buildDeviceMessages(state.chats,facts,MODE_TITLES[state.mode]),showPendingReply); }
+  catch (err) { return `${generateSmartReply(text)}\n(The on-device AI could not answer: ${err.message}.)`; }
+}
+/* The answer as it is being written. renderChats replaces it with the saved message. */
+function showPendingReply(text) {
+  const box=document.getElementById('chat-box');
+  let pending=box.querySelector('.pending');
+  if (!pending) {
+    pending=document.createElement('div');
+    pending.className='msg ai pending';
+    pending.setAttribute('aria-hidden','true'); // read out once, when finished
+    box.appendChild(pending);
+  }
+  pending.textContent=text;
+  box.scrollTop=box.scrollHeight;
 }
 /* Interpret additive tags only after a successful AI response, never an offline reply.
    Show the actual local result so a list change cannot happen invisibly. */
@@ -64,7 +88,7 @@ async function sendMessage() {
     autoDetectMode(text);
     state.chats.push({role:'user',text});input.value='';saveState();renderChats();
     const local=handleLocalCommand(text);
-    appendReply(local || (apiKey ? recallFromMemory(text,1) || await askRealAI(text) : generateSmartReply(text)));
+    appendReply(local || (apiKey ? recallFromMemory(text,1) || await askRealAI(text) : await answerOffline(text)));
   } finally { sending=false; }
 }
 async function handlePhoto(event) {

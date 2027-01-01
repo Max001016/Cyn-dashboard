@@ -400,3 +400,9 @@
 /* Keep controls usable on narrow phones without changing the dashboard theme. */
 .input-row > input { min-width: 0; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Offline AI */
+[hidden] { display: none !important; }
+#device-ai-progress { display: block; width: 100%; margin: 8px 0; accent-color: currentColor; }
+#device-ai-status { display: block; color: var(--muted); margin-bottom: 8px; }
+.msg.pending { opacity: 0.8; }

@@ -114,10 +114,15 @@ function handleLocalCommand(text) {
   if (value !== null) return `${normalizeText(text)} equals ${value}.`;
   return null;
 }
-function generateSmartReply(text) {
+function clockReply(text) {
   const lower=normalizeText(text).toLowerCase(), cue=getRandomCue(state.mode), now=new Date();
   if (/^(?:what time is it|(?:what's|what is|tell me) the time|current time|time)$/.test(lower)) return `${cue} It is ${now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`;
   if (/^(?:what(?:'s| is) (?:the )?date(?: today)?|what day is it|today's date|date)$/.test(lower)) return `${cue} Today is ${now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})}.`;
+  return null;
+}
+function generateSmartReply(text) {
+  const lower=normalizeText(text).toLowerCase(), cue=getRandomCue(state.mode), clock=clockReply(text);
+  if (clock) return clock;
   const recalled=recallFromMemory(text);
   if (recalled) return recalled;
   if (/^(?:hi|hello|hey|sup|yo)$/.test(lower)) return `${cue} Online in ${MODE_TITLES[state.mode]}.`;
