@@ -107,10 +107,13 @@
     gentle:['I am right here, master.','Take your time. I am not going anywhere.','You are doing fine, creator. Small steps.']
   };
   const stretch=minutes => `You have been here for ${minutes} minutes, master. Please stand up and stretch. I will stretch too.`;
-  let last='';
+  /* Something she has not said lately; when all of it is recent, whatever she said longest ago. */
+  let recent=[];
   function pick(list,random=Math.random) {
-    const fresh=list.filter(line => line !== last),from=fresh.length ? fresh : list;
-    return last=from[Math.floor(random()*from.length)];
+    const fresh=list.filter(line => !recent.includes(line));
+    const line=fresh.length ? fresh[Math.floor(random()*fresh.length)] : [...list].sort((a,b) => recent.indexOf(b)-recent.indexOf(a))[0];
+    recent=[line,...recent.filter(old => old !== line)].slice(0,40);
+    return line;
   }
   const action=() => pick(actions);
   /* Never two creepy lines in a row; after any other line it is a coin flip. That makes one in three, from the first line on. */
@@ -170,7 +173,15 @@
     return [part === 'late' ? 'It is past midnight for the user, who should sleep soon.' : part ? `It is ${part} for the user.` : '',
       mood === 'happy' ? 'You are very happy, because the user was just kind to you.' : mood === 'gentle' ? 'The user is not feeling well. Be only gentle and kind, not creepy.' : ''].filter(Boolean).join(' ');
   }
-  const persona={partOfDay,isCreepy:line => creepy.has(line),sayLine,aside,asides,withoutAside,kinds,talk,first,gone,greeting,idle,stretch,firstReply,isSerious,moodOf,moodHint,chatter,hellos,actions,instruction,smallInstruction,examples,action,bare,reply,local,smallTalk,voice:{pitch:1.1,rate:0.83}};
+  /* The device voice closest to a small, polite robot girl. Names differ by device: a child's voice
+     in Edge, then clear women's voices on Apple, Chrome and Windows, then any English one. */
+  const VOICES=[/\bAna\b/,/^Samantha\b/,/\bNicky\b/,/\bAva\b/,/\bAllison\b/,/^Google US English$/,/\b(?:Jenny|Aria)\b/,/\bZira\b/,/^(?:Karen|Tessa|Moira)\b/];
+  function pickVoice(voices) {
+    const english=voices.filter(voice => /^en\b/i.test(voice.lang));
+    for (const name of VOICES) { const found=english.find(voice => name.test(voice.name.replace(/^Microsoft /,'')));if (found) return found; }
+    return english.find(voice => /^en[-_]US$/i.test(voice.lang)) || english[0] || null;
+  }
+  const persona={partOfDay,pickVoice,timerDone:'Ding. Your timer is done, master.',isCreepy:line => creepy.has(line),sayLine,aside,asides,withoutAside,kinds,talk,first,gone,greeting,idle,stretch,firstReply,isSerious,moodOf,moodHint,chatter,hellos,actions,instruction,smallInstruction,examples,action,bare,reply,local,smallTalk,voice:{pitch:1.1,rate:0.83}};
   root.CynPersona=persona;
   if (typeof module !== 'undefined' && module.exports) module.exports=persona;
 })(globalThis);

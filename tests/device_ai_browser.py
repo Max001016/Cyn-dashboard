@@ -4,30 +4,7 @@ import threading
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
-ENGINE="""
-export class LoggerWithoutDebug {}
-const list=() => JSON.parse(localStorage.getItem('fake_models')||'[]');
-const save=v => localStorage.setItem('fake_models',JSON.stringify(v));
-export class Wllama {
-  setCompat(){}
-  async exit(){}
-  async loadModel(){ await new Promise(r=>setTimeout(r,window.slowLoad||0));if (window.failLoad) throw new Error('not enough memory'); }
-  modelManager={
-    getModels:async () => list().map(url => ({url,remove:async () => save(list().filter(u => u!==url))})),
-    downloadModel:async (url,o) => {
-      for (let i=1;i<=4;i++) {
-        if (o.signal.aborted) throw new DOMException('Stopped','AbortError');
-        if (window.failDownload) throw new Error('Failed to fetch');
-        o.progressCallback({loaded:i*1e8,total:4e8});await new Promise(r => setTimeout(r,window.slow||5));
-      }
-      save([...list(),url]);
-    }
-  };
-  async createChatCompletion({messages}) {
-    window.lastMessages=messages;
-    return (async function*(){ for (const c of ['**Hello**',' from',' the model']) { await new Promise(r => setTimeout(r,window.generateDelay||20));yield {choices:[{delta:{content:c}}]}; } })();
-  }
-}"""
+from fake_engine import ENGINE
 class Quiet(SimpleHTTPRequestHandler):
   def log_message(self,*args): pass
 server=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
@@ -41,6 +18,7 @@ try:
     page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
     page.goto(f'http://127.0.0.1:{server.server_port}/')
     page.get_by_role('button',name='Base',exact=True).click() # at night she opens in Night mode
+    page.get_by_role('button',name='iPhone',exact=True).click()
     main=page.locator('#device-ai-main');status=page.locator('#device-ai-status')
     def wait_status(text): page.wait_for_function("t=>document.getElementById('device-ai-status').textContent.includes(t)",arg=text)
     def ask(text):

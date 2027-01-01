@@ -2,9 +2,9 @@
    Pages and scripts: newest version when online, saved copy when offline.
    Images: saved copy first. If you replace an image but keep its name, bump VERSION. */
 const PREFIX = 'cyn-dashboard-';
-const VERSION = 'v11';
+const VERSION = 'v12';
 const CACHE = PREFIX + VERSION;
-const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/persona.js', 'js/moods.js', 'js/device-ai.js', 'js/lookup.js', 'js/ai.js', 'js/app.js', 'js/voice.js', 'js/mascot.js', 'js/boot.js'];
+const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/persona.js', 'js/moods.js', 'js/devices.js', 'js/device-ai.js', 'js/lookup.js', 'js/ai.js', 'js/app.js', 'js/voice.js', 'js/mascot.js', 'js/boot.js'];
 const NETWORK_WAIT_MS = 4000;
 
 self.addEventListener('install', (event) => {
@@ -57,6 +57,17 @@ async function networkFirst(request) {
   return Promise.race([fromNetwork.catch(() => saved), tooSlow]);
 }
 
+/* Browsers let the on-device AI use several processor cores only on a page sent with these two
+   headers. GitHub Pages cannot send them, so they are added here. */
+async function withCores(response) {
+  const res = await response;
+  if (!res.ok || res.redirected || res.type === 'opaque') return res;
+  const headers = new Headers(res.headers);
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 /* The on-device AI engine: 17 MB and never edited, so the saved copy always wins.
    js/device-ai.js saves it in its own cache when the person downloads the AI. */
 async function engineFirst(request) {
@@ -81,5 +92,6 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   if (new URL(request.url).pathname.includes('/vendor/')) { event.respondWith(engineFirst(request)); return; }
+  if (request.mode === 'navigate') { event.respondWith(withCores(networkFirst(request))); return; }
   event.respondWith(request.destination === 'image' ? cacheFirst(request) : networkFirst(request));
 });

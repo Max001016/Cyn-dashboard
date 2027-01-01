@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Cyn // Cybernetic OS</title>
@@ -15,6 +15,15 @@
     <img id="bg-media-img" src="IMG_2344.WEBP" alt="" />
   </div>
   <div id="cyber-grid-overlay" aria-hidden="true"></div>
+
+  <nav id="device-bar" aria-label="Device mode">
+    <div class="device-tabs">
+      <button data-device="iphone" aria-pressed="false" onclick="CynDevices.choose('iphone')">iPhone</button>
+      <button data-device="ipad" aria-pressed="false" onclick="CynDevices.choose('ipad')">iPad</button>
+      <button data-device="computer" aria-pressed="false" onclick="CynDevices.choose('computer')">Computer</button>
+    </div>
+    <small id="device-here"></small>
+  </nav>
 
   <header>
     <div class="mode-bar" id="mode-bar">
@@ -30,7 +39,7 @@
 
     <div class="btn-row">
       <button id="theme-btn" onclick="cycleTheme()">Theme: Drone Yellow</button>
-      <button id="auto-mode-btn" class="active" onclick="toggleAutoMode(this)">Auto-Switch: ON</button>
+      <button id="auto-mode-btn" class="active" onclick="toggleAutoMode()">Auto-Switch: ON</button>
       <button onclick="exportAllMemory()">Export USB</button>
       <button onclick="document.getElementById('import-file').click()">Import USB</button>
       <input type="file" id="import-file" aria-label="Import memory backup" accept=".json" style="display:none" onchange="importAllMemory(event)" />
@@ -43,7 +52,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
         <h3 id="mode-title">Base Mode</h3>
         <div class="btn-row">
-          <select id="voice-select" aria-label="Speech voice" style="max-width:170px;"></select>
+          <select id="voice-select" aria-label="Speech voice" onchange="pickVoice(this.value)" style="max-width:170px;"></select>
           <button onclick="speakText('Small wave. I am Cyn. Voice check complete.')">Test Voice</button>
         </div>
       </div>
@@ -77,9 +86,7 @@
         <p>Small wave. A little brain, right here. No key. No chat server.</p>
         <label for="device-ai-model" class="sub-label">Choose a download (plus 17 MB engine)</label>
         <div class="input-row">
-          <select id="device-ai-model" aria-label="Offline AI size">
-            <option value="light">Light · 219 MB + 17 MB engine</option>
-            <option value="smart">Smart · 446 MB + 17 MB engine</option>
+          <select id="device-ai-model" aria-label="Offline AI size" onchange="DeviceAI.pick(this.value)">
           </select>
           <button id="device-ai-main" onclick="DeviceAI.press()">Download</button>
           <button id="device-ai-toggle" onclick="DeviceAI.toggle()" hidden>Turn Off / Stop Reply</button>
@@ -87,7 +94,7 @@
         </div>
         <progress id="device-ai-progress" aria-label="Offline AI download" max="1" value="0" hidden></progress>
         <small id="device-ai-status" role="status"></small>
-        <p class="device-ai-note">Experimental on iPhone 14. Uses extra memory and battery; Safari may reload this page. Light uses less memory; Smart usually gives better answers. If interrupted, AI stays off until you tap Try Again.</p>
+        <p class="device-ai-note" id="device-ai-note"></p>
         <small>CPU/WASM on this device, not WebGPU. Downloads contact Hugging Face; local prompts stay here. Files may be cleared by Safari. Photos still need Gemini. Small models can be wrong.</small>
         <small>Liquid AI models · <a href="vendor/LFM-LICENSE.txt" target="_blank" rel="noopener">LFM Open License v1.0</a> (personal use permitted).</small>
         </section>
@@ -211,6 +218,7 @@
   <script src="js/timer.js"></script>
   <script src="js/persona.js"></script>
   <script src="js/moods.js"></script>
+  <script src="js/devices.js"></script>
   <script src="js/device-ai.js"></script>
   <script src="js/lookup.js"></script>
   <script src="js/ai.js"></script>

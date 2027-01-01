@@ -37,6 +37,7 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 - `js/ai.js`: bounded chat history, API calls, single-request photos, offline fallback.
 - `js/device-ai.js`: optional language model that runs on the device; downloads, loads and asks it.
 - `vendor/wllama/`: the engine for it (wllama 4.1.0, MIT, unmodified). Keep both files at the same version.
+- `js/devices.js`: the iPhone, iPad and Computer tabs. Each tab's layout is in styles.css and its AI choices are in js/device-ai.js.
 - `js/timer.js`: deadline-based rest timer.
 - `js/app.js`: lists, mode controls, her speaking voice and rendering.
 - `js/voice.js`: the microphone.
@@ -44,7 +45,8 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
   She climbs upright, falls, lands once, and now and then stops for her cup or a lie-down.
   Tap her for the cup, double-tap for the lie-down, drag to move her.
 - `js/boot.js`: UI startup and offline installation.
-- `sw.js`: caches the application shell and original images for offline opening.
+- `sw.js`: caches the application shell and original images for offline opening, and adds the two headers
+  that let the on-device AI use several processor cores (GitHub Pages cannot send them).
 
 Scripts are classic scripts in the order shown in index.html: there is no bundler.
 Existing inline button hooks still work. If copying files manually, copy **all**

@@ -1,13 +1,11 @@
 """Assert the real Gemini request body, never just text shown in chat.
 All keys, model output and saved items below are controlled fixtures."""
-import ast,base64,json,threading
+import base64,json,threading
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
-# Reuse only the stand-in engine string; do not execute the other test.
-tree=ast.parse(Path('tests/device_ai_browser.py').read_text())
-ENGINE=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='ENGINE' for t in n.targets))
+from fake_engine import ENGINE
 class Quiet(SimpleHTTPRequestHandler):
   def log_message(self,*args): pass
 server=ThreadingHTTPServer(('127.0.0.1',0),Quiet)

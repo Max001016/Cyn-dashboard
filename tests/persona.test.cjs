@@ -73,3 +73,9 @@ test('phone AI replies get a creepy aside one time in three, never on a heavy su
   for (const line of persona.asides) assert.equal(persona.withoutAside(`It is a star. ${line}`),'It is a star.');
   assert.equal(persona.withoutAside('It is a star.'),'It is a star.');
 });
+
+test('does not repeat a recent line while it still has others',() => {
+  const lines=['a1','a2','a3','a4'];
+  for (let round=0;round<200;round++) assert.equal(new Set([0,1,2].map(() => persona.sayLine(lines))).size,3);
+  assert.equal(persona.sayLine(['only']),'only');assert.equal(persona.sayLine(['only']),'only');
+});

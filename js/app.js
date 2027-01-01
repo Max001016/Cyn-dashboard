@@ -55,8 +55,13 @@
       if (targetPanel) targetPanel.classList.add('active');
     }
 
-    function toggleAutoMode(btn) {
+    function toggleAutoMode() {
       state.autoMode = !state.autoMode;
+      CynData.setRaw('jarvis_auto_switch', state.autoMode ? '' : 'off');
+      showAutoMode();
+    }
+    function showAutoMode() {
+      const btn = document.getElementById('auto-mode-btn');
       btn.classList.toggle('active', state.autoMode);
       btn.textContent = `Auto-Switch: ${state.autoMode ? 'ON' : 'OFF'}`;
     }
@@ -295,22 +300,40 @@
       box.scrollTop = box.scrollHeight;
     }
 
+    /* '' means her own pick. Otherwise the voice he chose, kept by name because the list moves around. */
+    let chosenVoice = CynData.getRaw('jarvis_voice') || '';
+    function currentVoice() {
+      const voices = speechSynthesis.getVoices();
+      return voices.find(v => v.voiceURI === chosenVoice) || CynPersona.pickVoice(voices);
+    }
+    function pickVoice(uri) {
+      chosenVoice = uri;
+      CynData.setRaw('jarvis_voice', uri);
+    }
     function loadVoices() {
       const select = document.getElementById('voice-select');
-      const voices = speechSynthesis.getVoices();
-      const prev = select.value;
-      select.innerHTML = '';
-      voices.forEach((v, i) => {
-        const opt = document.createElement('option');
-        opt.value = i;
-        opt.textContent = `${v.name} (${v.lang})`;
-        select.appendChild(opt);
-      });
-      if (prev && voices[prev]) select.value = prev;
+      const voices = speechSynthesis.getVoices(), own = CynPersona.pickVoice(voices);
+      const options = [new Option(own ? `Cyn (${own.name})` : 'Cyn', '')];
+      voices.forEach(v => options.push(new Option(`${v.name} (${v.lang})`, v.voiceURI)));
+      select.replaceChildren(...options);
+      select.value = voices.some(v => v.voiceURI === chosenVoice) ? chosenVoice : '';
     }
     if ('speechSynthesis' in window) {
       speechSynthesis.onvoiceschanged = loadVoices;
       loadVoices();
+    }
+
+    /* An iPhone stays silent until the first words start inside a tap. The AI answers later than that,
+       so the first tap on Send says one silent word. */
+    let voiceReady = false;
+    function unlockVoice() {
+      if (voiceReady || !('speechSynthesis' in window)) return;
+      voiceReady = true;
+      try {
+        const silent = new SpeechSynthesisUtterance(' ');
+        silent.volume = 0;
+        speechSynthesis.speak(silent);
+      } catch (_) { /* no voice on this device */ }
     }
 
     function speakText(text) {
@@ -318,9 +341,7 @@
       const cleanFull = (text || '').trim();
       if (!cleanFull) return;
 
-      const voices = speechSynthesis.getVoices();
-      const idx = Number(document.getElementById('voice-select').value);
-      const selectedVoice = Number.isInteger(idx) && voices[idx] ? voices[idx] : null;
+      const selectedVoice = currentVoice();
 
       try { speechSynthesis.cancel(); } catch (_) {}
 
@@ -329,7 +350,8 @@
         const clean = chunk.trim();
         if (!clean) return;
         const utter = new SpeechSynthesisUtterance(clean);
-        if (selectedVoice) utter.voice = selectedVoice;
+        if (selectedVoice) { utter.voice = selectedVoice; utter.lang = selectedVoice.lang; }
+        else utter.lang = 'en-US';
         utter.pitch = CynPersona.voice.pitch;
         utter.rate = CynPersona.voice.rate;
         try { speechSynthesis.speak(utter); } catch (_) {}

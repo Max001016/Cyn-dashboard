@@ -91,7 +91,7 @@
 })(typeof window !== 'undefined' ? window : globalThis);
 
 if (typeof window !== 'undefined') {
-  var state = {mode:'base',autoMode:true,...CynData.load()};
+  var state = {mode:'base',autoMode:CynData.getRaw('jarvis_auto_switch') !== 'off',...CynData.load()};
   var themeIdx = Number(CynData.getRaw('jarvis_theme_idx') || 0);
   if (!Number.isInteger(themeIdx) || themeIdx < 0) themeIdx = 0;
   var THEMES = [{id:'theme-drone',label:'Drone Yellow'},{id:'theme-cyan',label:'Cyan'},{id:'theme-violet',label:'Violet'}];
@@ -120,7 +120,7 @@ if (typeof window !== 'undefined') {
     const url = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
     const a = document.createElement('a');
     a.href=url; a.download='jarvis_memory.json'; a.click();
-    setTimeout(() => URL.revokeObjectURL(url),1000);
+    setTimeout(() => URL.revokeObjectURL(url),60000); // Safari asks first, and the file must still be there
   }
   window.importAllMemory = async function (event) {
     const input=event.target, file=input.files[0];

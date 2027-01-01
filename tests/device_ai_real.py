@@ -1,5 +1,5 @@
 """Downloads the real model in a phone-sized browser, then chats with the web server OFF.
-By hand, not in CI: python tests/device_ai_real.py [webkit|chromium] [smart|light]
+By hand, not in CI: python tests/device_ai_real.py [webkit|chromium] [light|smart|clever|genius]
 webkit is Safari's engine on a computer. It is not a real iPhone."""
 import os,sys,tempfile,threading,time
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
@@ -16,9 +16,13 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as profile:
   page=ctx.pages[0];errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(f'http://127.0.0.1:{server.server_port}/');page.evaluate('navigator.serviceWorker.ready.then(()=>1)')
   page.wait_for_timeout(1500);page.reload();page.wait_for_function('!!navigator.serviceWorker.controller')
+  page.get_by_role('button',name='Base',exact=True).click() # at night it opens on the Night section
+  if size in ('clever','genius'): page.get_by_role('button',name='Computer',exact=True).click();page.on('dialog',lambda d:d.accept())
   page.locator('#device-ai-model').select_option(size);started=time.time();page.locator('#device-ai-main').click()
   page.wait_for_function("!document.getElementById('device-ai-status').textContent.startsWith('Downloading')",timeout=600000)
   print(f'{time.time()-started:.0f}s:',page.locator('#device-ai-status').text_content(),flush=True)
+  page.wait_for_timeout(1500);print('several cores possible:',page.evaluate('crossOriginIsolated'),flush=True)
+  page.get_by_role('button',name='Base',exact=True).click()
   assert page.locator('#device-ai-delete').is_visible()
   page.screenshot(path=f'{out}/device-ai-ready-{kind}.png',full_page=True)
   server.shutdown();server.server_close()

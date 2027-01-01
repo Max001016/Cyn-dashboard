@@ -50,7 +50,7 @@ async function answerOffline(text) {
   const action=CynPersona.action(),inCharacter=answer => `${action} ${CynPersona.bare(answer)}`;
   showPendingReply(`${action} Thinking on this device…`);
   try {
-    const mood=CynMoods.mood(),answer=await DeviceAI.ask(buildDeviceMessages(state.chats,facts,CynPersona.moodHint(mood,'')),part => showPendingReply(inCharacter(part)));
+    const mood=CynMoods.mood(),answer=await DeviceAI.ask(buildDeviceMessages(state.chats,facts,CynPersona.moodHint(mood,''),DeviceAI.room()),part => showPendingReply(inCharacter(part)));
     return {text:`${inCharacter(answer)} ${CynPersona.aside(text,answer,mood)}`.trim(),cloud:false};
   }
   catch (err) {
@@ -102,6 +102,7 @@ async function sendMessage() {
   const input=document.getElementById('chat-input'),text=input.value.trim();
   if (!text || sending) return;
   sending=true;
+  unlockSound();unlockVoice(); // still inside his tap, which is the only time an iPhone allows it
   try {
     closeMic();
     CynMoods.notice(text);

@@ -1,5 +1,6 @@
     function initUI() {
       applyTheme();
+      showAutoMode();
       updateModeBackground(state.mode);
       renderChats();
       renderList('tasks', 'task-list');
@@ -12,8 +13,10 @@
     }
     const repaired = repairWatchlist(state.watchlist);
     if (JSON.stringify(repaired) !== JSON.stringify(state.watchlist)) { state.watchlist = repaired; saveState(); }
+    CynDevices.show();
     initUI();
     CynMoods.start();
+    resumeRestTimer();
 
     showStorageWarnings();
     if ('serviceWorker' in navigator) {

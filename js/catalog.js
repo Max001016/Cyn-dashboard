@@ -14,15 +14,19 @@
     const bgStage = document.getElementById('bg-media-stage');
     const bgMediaImg = document.getElementById('bg-media-img');
 
+    let wantedBackground = '';
     function updateModeBackground(mode) {
       if (!bgStage || !bgMediaImg) return;
       const src = MODE_BACKGROUNDS[mode] || MODE_BACKGROUNDS.base;
       const probe = new Image();
+      wantedBackground = src;
       probe.onload = () => {
+        if (wantedBackground !== src) return; // he switched again before this one arrived
         bgMediaImg.src = src;
         bgStage.classList.add('has-media');
       };
       probe.onerror = () => {
+        if (wantedBackground !== src) return;
         bgStage.classList.remove('has-media');
       };
       probe.src = src;
