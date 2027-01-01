@@ -51,6 +51,18 @@ Existing inline button hooks still work. If copying files manually, copy **all**
 of index.html, styles.css, js/, vendor/ and sw.js, not index.html alone. Keep the original
 image files and sprites/ folder. Prefer merging the reviewed PR so nothing is missed.
 
+## Looking things up online
+
+Say "look up Ghost of Yotei", "google the capital of Australia", or "look it up" after
+a question. Cyn answers with the opening of the matching Wikipedia page, a link to it,
+and a button that searches Google. "Give me the link to the Nike website" opens the
+official address listed on Wikidata, and "find the returns page on the Nike website"
+adds a Google search limited to that site. No API key is used (`js/lookup.js`).
+
+Only the words of that request (or, for "look it up", your last question) are sent, to
+Wikipedia and Wikidata. Google receives them only if you tap its button. She cannot read
+Google results herself, so detailed questions may need that button.
+
 ## Data and privacy
 
 All old `jarvis_*` names remain. Legacy watchlist strings become `{title,stage}`
