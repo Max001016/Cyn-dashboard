@@ -2,9 +2,16 @@
     const sprite = document.getElementById('cyn-sprite');
     /* The sprites are drawn facing left. Climbing frames are already upright against a
        left wall, so they are mirrored for the right wall and never rotated. */
+    /* Small things she does while she stops, so she never freezes. */
+    const FIDGETS = {
+      blink: ['78', '76', '77', '76', '78'],
+      twitch: ['37', '38', '39', '38', '39', '37'], // one eye turns into a symbol
+      claws: ['71', '72', '71', '73', '74', '73'],  // a happy wiggle with her little claws out
+      tilt: ['1_1', '1_2', '1_3', '1_4', '1_5', '1_6', '1_5', '1_7', '1_8', '1_1'] // tips her head, then a small wave
+    };
     const ACTION_GROUPS = {
       walk: ['1', '2', '2a', '1', '3', '3a'],
-      stand: ['1'],
+      stand: Object.values(FIDGETS).flat(), // each stop uses a few of these, see stopThen
       sit: ['11', '11', '15', '16', '15', '17', '15', '15'],
       climb: ['14', '14_1', '12', '12a', '12b', '13', '13_1', '14a', '14a_1'],
       fall: ['4', '4a'],
@@ -22,9 +29,8 @@
     // These play through a fixed number of times; the others repeat until something happens.
     const PLAYS = { land: 1, sit: 2, tea: 1, lay: 3, hologram: 1, planet: 1 };
 
-    function getActionFrames(actionName) {
-      return ACTION_GROUPS[actionName].map(name => `${SPRITE_BASE_PATH}/shime${name}.png`);
-    }
+    function getFrame(name) { return `${SPRITE_BASE_PATH}/shime${name}.png`; }
+    function getActionFrames(actionName) { return ACTION_GROUPS[actionName].map(getFrame); }
     // Load every pose once, so a fall or a landing never waits for its first picture.
     const preloaded = [...new Set(Object.keys(ACTION_GROUPS).flatMap(getActionFrames))].map(src => {
       const image = new Image();
@@ -36,14 +42,14 @@
     let posX = 20, posY = GROUND, vx = 5, vy = 0;
     let stateAction = 'walk', actionFrames = getActionFrames('walk');
     let subFrameIdx = 0, ticksInState = 0, globalErrors = 0, playsLeft = 0;
-    let restAfterLanding = '', afterPause = '', plan = '', lastDone = '', stepsLeft = 20, climbTop = 0;
+    let restAfterLanding = '', afterStop = '', plan = '', lastDone = '', stepsLeft = 20, climbTop = 0;
     let isDragging = false, dragOffsetX = 0, dragOffsetY = 0;
     let downClientX = 0, downClientY = 0, movedDuringPress = false;
     let singleTapTimer = null;
 
     /* What she does at the end of each walk. Higher numbers come up more often, and nothing comes
        up twice in a row. "turn" strolls back the other way; "climb" walks on to the wall ahead. */
-    const PLANS = { turn: 4, climb: 3, tea: 3, lay: 2, hologram: 2, planet: 2, sit: 2 };
+    const PLANS = { turn: 2, climb: 3, tea: 3, lay: 2, hologram: 2, planet: 2, sit: 2 };
     function pickPlan() {
       const names = Object.keys(PLANS).filter(name => name !== plan && name !== lastDone);
       let roll = Math.random() * names.reduce((sum, name) => sum + PLANS[name], 0);
@@ -57,13 +63,28 @@
 
     planWalk();
 
-    /* Between one action and the next she stands still for 1 to 10 seconds. */
-    const PAUSE_SECONDS = { min: 1, max: 10 };
-    function pauseThen(action) {
-      const { min, max } = PAUSE_SECONDS, seconds = min + Math.random() * (max - min);
+    /* After an action she often stops for 1 to 5 seconds before walking on, fidgeting all the while. */
+    const STOP_SECONDS = { min: 1, max: 5 }, STOP_CHANCE = 0.6;
+    function stopThen(action) {
+      const { min, max } = STOP_SECONDS, seconds = min + Math.random() * (max - min);
       switchAction('stand');
-      afterPause = action;
-      playsLeft = Math.round(seconds * 1000 / TICK_MS);
+      afterStop = action;
+      playsLeft = 1;
+      actionFrames = pickFidgets(Math.floor(seconds * 1000 / TICK_MS)).map(getFrame);
+      sprite.src = actionFrames[0];
+    }
+    /* Whole fidgets that fit in this many steps, never the same one twice in a row. */
+    function pickFidgets(steps) {
+      const shortest = Math.min(...Object.values(FIDGETS).map(names => names.length));
+      const frames = [];
+      let last = '';
+      for (;;) {
+        const room = Math.max(steps, shortest) - frames.length;
+        const fits = Object.keys(FIDGETS).filter(name => name !== last && FIDGETS[name].length <= room);
+        if (!fits.length) return frames;
+        last = fits[Math.floor(Math.random() * fits.length)];
+        frames.push(...FIDGETS[last]);
+      }
     }
 
     function getBounds() {
@@ -196,9 +217,9 @@
       if (action === 'walk') {
         posX += vx; posY = b.minY;
         const atWall = vx > 0 ? posX >= b.maxX : posX <= b.minX;
-        if (atWall && plan === 'climb') { clampToRoom(); pauseThen(vx > 0 ? 'climbRight' : 'climbLeft'); }
+        if (atWall && plan === 'climb') { clampToRoom(); switchAction(vx > 0 ? 'climbRight' : 'climbLeft'); }
         else if (atWall) { clampToRoom(); vx = -vx; }
-        else if (--stepsLeft <= 0 && plan !== 'climb') pauseThen(plan);
+        else if (--stepsLeft <= 0 && plan !== 'climb') startNext(plan);
       } else if (isClimbing()) {
         posY += 5;
         if (posY >= Math.min(climbTop, b.maxY)) {
@@ -216,15 +237,18 @@
         clampToRoom();
       }
     }
+    function startNext(action) {
+      if (action === 'turn') vx = -vx;
+      switchAction(action === 'turn' ? 'walk' : action);
+    }
     function finishAction() {
-      if (stateAction === 'stand') {
-        if (afterPause === 'turn') vx = -vx;
-        switchAction(afterPause === 'turn' ? 'walk' : afterPause);
-      } else if (stateAction === 'land' && restAfterLanding) {
+      if (stateAction === 'stand') startNext(afterStop);
+      else if (stateAction === 'land' && restAfterLanding) {
         switchAction(restAfterLanding); // asked for by a tap, so no waiting
       } else {
         // After a rest she may wander off either way. After a climb she walks away from the wall.
-        pauseThen(stateAction !== 'land' && Math.random() < 0.5 ? 'turn' : 'walk');
+        const next = stateAction !== 'land' && Math.random() < 0.5 ? 'turn' : 'walk';
+        if (Math.random() < STOP_CHANCE) stopThen(next); else startNext(next);
       }
       restAfterLanding = '';
     }
