@@ -165,6 +165,17 @@
       height: 96px;
       image-rendering: pixelated;
       transition: transform 0.15s linear;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    #cyn-sprite.dragging {
+      cursor: grabbing;
+      transition: none;
     }
   </style>
 </head>
@@ -712,54 +723,196 @@
 
     const sprite = document.getElementById('cyn-sprite');
     const TOTAL_FRAMES = 159;
-    const frames = [];
+
+    // Match frame numbers to poses in your classic/img/cyn/ folder
+    const ACTION_GROUPS = {
+      walk: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      climb: [20, 21, 22, 23, 24, 25, 26, 27],
+      sit: [30, 31, 32, 33, 34],
+      fall: [15, 16, 17, 18],
+      drag: [15, 16, 17, 18]
+    };
+
+    const allFallbackFrames = [];
     for (let i = 1; i <= TOTAL_FRAMES; i++) {
-      frames.push(`sprites/shime${i}.png`);
+      allFallbackFrames.push(`sprites/shime${i}.png`);
     }
 
-    let posX = 20, posY = 8, vx = 6, vy = 0;
-    let walkMode = 'walk', frameIdx = 0, failedCount = 0;
+    function getActionFrames(actionName) {
+      const nums = ACTION_GROUPS[actionName] || [];
+      const list = nums.map(n => `sprites/shime${n}.png`);
+      return list.length ? list : allFallbackFrames;
+    }
+
+    let posX = 20, posY = 8, vx = 5, vy = 0;
+    let stateAction = 'walk'; // 'walk', 'climbRight', 'climbLeft', 'sit', 'fall', 'drag'
+    let actionFrames = getActionFrames('walk');
+    let subFrameIdx = 0, ticksInState = 0, globalErrors = 0;
+
+    let isDragging = false, dragOffsetX = 0, dragOffsetY = 0;
+
+    function getBounds() {
+      const w = sprite.offsetWidth || 80;
+      const h = sprite.offsetHeight || 96;
+      return {
+        minX: 4,
+        maxX: Math.max(20, window.innerWidth - w - 4),
+        minY: 8,
+        maxY: Math.max(80, window.innerHeight - h - 12)
+      };
+    }
+
+    function clampPosition() {
+      const b = getBounds();
+      if (posX < b.minX) posX = b.minX;
+      if (posX > b.maxX) posX = b.maxX;
+      if (posY < b.minY) posY = b.minY;
+      if (posY > b.maxY) posY = b.maxY;
+    }
+
+    function applySpritePosition() {
+      sprite.style.left = posX + 'px';
+      sprite.style.bottom = posY + 'px';
+    }
+
+    function switchAction(nextAction) {
+      stateAction = nextAction;
+      ticksInState = 0;
+      subFrameIdx = 0;
+
+      if (nextAction === 'climbRight' || nextAction === 'climbLeft') {
+        actionFrames = getActionFrames('climb');
+      } else {
+        actionFrames = getActionFrames(nextAction);
+      }
+      if (actionFrames.length) {
+        sprite.src = actionFrames[0];
+      }
+    }
+
+    sprite.addEventListener('pointerdown', (e) => {
+      if (sprite.style.display === 'none') return;
+      e.preventDefault();
+      isDragging = true;
+      sprite.classList.add('dragging');
+      if (sprite.setPointerCapture) {
+        try { sprite.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+
+      const pointerBottomY = window.innerHeight - e.clientY;
+      dragOffsetX = e.clientX - posX;
+      dragOffsetY = pointerBottomY - posY;
+      switchAction('drag');
+    });
+
+    sprite.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      e.preventDefault();
+      const pointerBottomY = window.innerHeight - e.clientY;
+      posX = e.clientX - dragOffsetX;
+      posY = pointerBottomY - dragOffsetY;
+      clampPosition();
+      applySpritePosition();
+    });
+
+    function releaseDrag(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      sprite.classList.remove('dragging');
+      if (e && e.pointerId !== undefined && sprite.releasePointerCapture) {
+        try { sprite.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      clampPosition();
+      if (posY > 12) {
+        vy = 0;
+        switchAction('fall');
+      } else {
+        posY = 8;
+        switchAction('walk');
+      }
+      applySpritePosition();
+    }
+
+    sprite.addEventListener('pointerup', releaseDrag);
+    sprite.addEventListener('pointercancel', releaseDrag);
+    sprite.addEventListener('dragstart', (e) => e.preventDefault());
 
     sprite.onerror = () => {
-      failedCount++;
-      if (failedCount >= frames.length) {
+      globalErrors++;
+      if (globalErrors >= TOTAL_FRAMES * 2) {
         sprite.style.display = 'none';
         return;
       }
-      frameIdx = (frameIdx + 1) % frames.length;
-      sprite.src = frames[frameIdx];
+      if (actionFrames.length > 1) {
+        actionFrames.splice(subFrameIdx, 1);
+        subFrameIdx = subFrameIdx % Math.max(1, actionFrames.length);
+      } else {
+        actionFrames = allFallbackFrames.slice();
+        subFrameIdx = (subFrameIdx + 1) % actionFrames.length;
+      }
+      sprite.src = actionFrames[subFrameIdx];
     };
 
     setInterval(() => {
-      if (sprite.style.display === 'none' || frames.length === 0) return;
-      const maxX = Math.max(60, window.innerWidth - 100);
-      const maxY = Math.max(120, window.innerHeight - 130);
+      if (sprite.style.display === 'none' || actionFrames.length === 0) return;
 
-      if (walkMode === 'walk') {
-        posX += vx;
-        posY = 8;
-        sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-        if (posX >= maxX) { posX = maxX; walkMode = 'climbRight'; vy = 6; }
-        else if (posX <= 4) { posX = 4; walkMode = 'climbLeft'; vy = 6; }
-      } else if (walkMode === 'climbRight') {
-        posY += vy;
-        sprite.style.transform = 'rotate(-90deg)';
-        if (posY >= maxY) { walkMode = 'fall'; vx = -5; }
-      } else if (walkMode === 'climbLeft') {
-        posY += vy;
-        sprite.style.transform = 'rotate(90deg)';
-        if (posY >= maxY) { walkMode = 'fall'; vx = 5; }
-      } else if (walkMode === 'fall') {
-        posY -= 12;
-        posX += vx;
-        sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-        if (posY <= 8) { posY = 8; walkMode = 'walk'; }
+      const b = getBounds();
+      ticksInState++;
+
+      if (!isDragging) {
+        if (stateAction === 'walk') {
+          posX += vx;
+          posY = b.minY;
+          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+
+          if (posX >= b.maxX) {
+            posX = b.maxX;
+            switchAction('climbRight');
+            vy = 5;
+          } else if (posX <= b.minX) {
+            posX = b.minX;
+            switchAction('climbLeft');
+            vy = 5;
+          } else if (ticksInState > 28 && Math.random() < 0.08) {
+            switchAction('sit');
+          }
+        } else if (stateAction === 'sit') {
+          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+          if (ticksInState >= 18) {
+            switchAction('walk');
+          }
+        } else if (stateAction === 'climbRight') {
+          posY += vy;
+          sprite.style.transform = 'rotate(-90deg)';
+          if (posY >= b.maxY) {
+            switchAction('fall');
+            vx = -4;
+          }
+        } else if (stateAction === 'climbLeft') {
+          posY += vy;
+          sprite.style.transform = 'rotate(90deg)';
+          if (posY >= b.maxY) {
+            switchAction('fall');
+            vx = 4;
+          }
+        } else if (stateAction === 'fall') {
+          posY -= 11;
+          posX += vx;
+          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+          if (posX < b.minX) posX = b.minX;
+          if (posX > b.maxX) posX = b.maxX;
+          if (posY <= b.minY) {
+            posY = b.minY;
+            switchAction('walk');
+          }
+        }
+      } else {
+        sprite.style.transform = 'scale(1.06)';
       }
 
-      sprite.style.left = posX + 'px';
-      sprite.style.bottom = posY + 'px';
-      frameIdx = (frameIdx + 1) % frames.length;
-      sprite.src = frames[frameIdx];
+      applySpritePosition();
+      subFrameIdx = (subFrameIdx + 1) % actionFrames.length;
+      sprite.src = actionFrames[subFrameIdx];
     }, 220);
 
     function initUI() {
