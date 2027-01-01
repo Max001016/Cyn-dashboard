@@ -87,8 +87,12 @@ function applyAiActionTags(answer) {
 function appendReply(reply) {
   const cloud=typeof reply === 'object' && reply.cloud === true;
   const text=typeof reply === 'string' ? CynPersona.local(reply) : CynPersona.reply(reply.text);
-  state.chats.push({role:'ai',text,...(cloud ? {cloud:true,cloudText:reply.cloudText} : {})});
+  state.chats.push({role:'ai',text,...(cloud ? {cloud:true,cloudText:reply.cloudText} : {}),...(reply.links?.length ? {links:reply.links} : {})});
   saveState();renderChats();speakText(text);
+}
+/* What "look it up" refers to: the last thing said that was not itself a lookup. */
+function lastQuestion() {
+  return state.chats.filter(message => message.role === 'user').slice(-6).reverse().find(message => !CynLookup.lookupRequest(message.text))?.text;
 }
 async function sendMessage() {
   const input=document.getElementById('chat-input'),text=input.value.trim();
@@ -96,8 +100,14 @@ async function sendMessage() {
   sending=true;
   try {
     closeMic();
-    autoDetectMode(text);
+    const lookup=CynLookup.lookupRequest(text,lastQuestion());
+    if (!lookup) autoDetectMode(text);
     state.chats.push({role:'user',text});input.value='';saveState();renderChats();
+    if (lookup) {
+      showPendingReply(`${CynPersona.action()} Sniffing around the internet…`);
+      appendReply(await CynLookup.answer(lookup));
+      return;
+    }
     const local=handleLocalCommand(text);
     // The local model takes priority over the optional cloud key. Never silently
     // send a failed local-model prompt to Google.

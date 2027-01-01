@@ -5,6 +5,11 @@
   const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
   const text = x => typeof x === 'string' && x.trim().length > 0;
   const number = x => (typeof x === 'number' || typeof x === 'string' && x.trim() !== '') && Number.isFinite(Number(x)) && Number(x) >= 0;
+  /* Links under a reply. A backup file can hold anything, so only ordinary web addresses are kept. */
+  function links(value) {
+    const safe = (Array.isArray(value) ? value : []).filter(x => object(x) && text(x.label) && typeof x.url === 'string' && /^https?:\/\//i.test(x.url)).slice(0,4).map(x => ({label:x.label.slice(0,120),url:x.url}));
+    return safe.length ? {links:safe} : {};
+  }
   function normalize(name, value) {
     if (!Array.isArray(value)) throw new Error(`${name} must be a list`);
     return value.map(x => {
@@ -26,7 +31,7 @@
       }
       if (name === 'maLogs' && !(text(x.drill) && text(x.date) && number(x.sets) && number(x.reps) && (x.notes === undefined || typeof x.notes === 'string'))) throw new Error('Invalid training log');
       // Do not retain unexpected binary attachments from backups.
-      if (name === 'chats') return {role:x.role,text:x.text,...(x.cloud === true ? {cloud:true,...(typeof x.cloudText === 'string' ? {cloudText:x.cloudText} : {})} : {})};
+      if (name === 'chats') return {role:x.role,text:x.text,...(x.cloud === true ? {cloud:true,...(typeof x.cloudText === 'string' ? {cloudText:x.cloudText} : {})} : {}),...links(x.links)};
       return {...x};
     });
   }

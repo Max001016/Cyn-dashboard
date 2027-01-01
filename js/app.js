@@ -265,6 +265,20 @@
         });
     }
 
+    function linkRow(links) {
+      const row = document.createElement('div');
+      row.className = 'msg-links';
+      links.forEach(({ label, url }) => {
+        const link = document.createElement('a');
+        link.textContent = label;
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        row.appendChild(link);
+      });
+      return row;
+    }
+
     function renderChats() {
       const box = document.getElementById('chat-box');
       box.innerHTML = '';
@@ -272,6 +286,7 @@
         const div = document.createElement('div');
         div.className = 'msg ' + m.role;
         div.textContent = m.text;
+        if (m.links?.length) div.appendChild(linkRow(m.links));
         box.appendChild(div);
       });
       box.scrollTop = box.scrollHeight;

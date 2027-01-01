@@ -406,6 +406,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 #device-ai-progress { display: block; width: 100%; margin: 8px 0; accent-color: currentColor; }
 #device-ai-status { display: block; color: var(--muted); margin-bottom: 8px; }
 .msg.pending { opacity: 0.8; }
+.msg-links { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.msg-links a { display: flex; align-items: center; min-height: 44px; padding: 6px 12px; border: 1px solid var(--accent); border-radius: 8px; color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+.msg-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Reuse the existing HUD palette; controls wrap on a phone. */
 .device-ai-panel { border: 1px solid var(--accent); padding: 12px; margin: 16px 0; border-radius: 8px; }
