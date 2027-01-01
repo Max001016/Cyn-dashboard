@@ -42,10 +42,11 @@ try:
     assert 'party hats' in page.locator('.msg.ai').last.text_content()
     assert page.evaluate("CynPersona.actions.some(a=>state.chats.at(-1).text.startsWith(a))")
     page.get_by_role('button',name='Copy Markdown',exact=True).click()
-    assert page.locator('.msg.ai').last.text_content().startswith('Head tilt. Markdown checklist ready:')
+    assert page.locator('.msg.ai').last.text_content().split('. ',1)[1].startswith('Markdown checklist ready:')
     assert '- [ ] party hats' in page.locator('.msg.ai').last.text_content()
     assert not page.evaluate('!!state.chats.at(-1).cloud')
     page.screenshot(path=str(out/'after-tasks.png'))
+    check('add eggs to my shopping list','Added "eggs" to your tasks');check('remove eggs from my shopping list','Removed "eggs"')
     check('add milk to tasks','milk');check('remove milk from tasks','Removed')
     assert 'milk' not in state()['tasks']
     check('add Dune to my books','books')

@@ -36,19 +36,23 @@ async function askRealAI(text,image) {
   } catch (err) {
     // Never feed hidden system instructions back through the local intent matcher.
     const offline=image ? 'I could not analyze this photo. Reattach it to try again when AI is available.' : await answerOffline(text);
-    return {text:`${offline}\n(Answered offline: ${err.name === 'AbortError' ? 'AI request timed out' : err.message}.)`,cloud:false};
+    return {text:`${typeof offline === 'string' ? CynPersona.local(offline) : offline.text}\n(Answered offline: ${err.name === 'AbortError' ? 'AI request timed out' : err.message}.)`,cloud:false};
   } finally { clearTimeout(timeout); }
 }
 /* No internet needed: the on-device AI when it is saved, otherwise the built-in replies.
    Exact answers (clock, a full match in memory) never go through the model. */
 async function answerOffline(text) {
   if (!DeviceAI.ready()) return generateSmartReply(text);
-  const exact=clockReply(text) || recallFromMemory(text,1) || (/^(?:hi|hello|hey|sup|yo|who are you|what(?:'s| is) your name)[.!?]*$/i.test(text.trim()) ? generateSmartReply(text) : null);
+  const exact=clockReply(text) || recallFromMemory(text,1) || CynPersona.smallTalk(text);
   if (exact) return exact;
   const facts=CynBrain.bestMatches(text,state.facts,0).map(fact => fact.text);
-  showPendingReply('Head tilt. Thinking on this device…');
-  try { return await DeviceAI.ask(buildDeviceMessages(state.chats,facts,MODE_TITLES[state.mode]),showPendingReply); }
-  catch (err) { return `${generateSmartReply(text)}\n(The on-device AI could not answer: ${err.message}.)`; }
+  const action=CynPersona.action(),inCharacter=answer => `${action} ${CynPersona.bare(answer)}`;
+  showPendingReply(`${action} Thinking on this device…`);
+  try { return {text:inCharacter(await DeviceAI.ask(buildDeviceMessages(state.chats,facts),answer => showPendingReply(inCharacter(answer)))),cloud:false}; }
+  catch (err) {
+    if (DeviceAI.stopped(err)) return 'Slow blink. I stopped. You can ask me again.';
+    return `${generateSmartReply(text)}\n(The on-device AI could not answer: ${err.message}.)`;
+  }
 }
 /* The answer as it is being written. renderChats replaces it with the saved message. */
 function showPendingReply(text) {
@@ -60,7 +64,7 @@ function showPendingReply(text) {
     pending.setAttribute('aria-hidden','true'); // read out once, when finished
     box.appendChild(pending);
   }
-  pending.textContent=CynPersona.reply(text);
+  pending.textContent=text;
   box.scrollTop=box.scrollHeight;
 }
 /* Interpret additive tags only after a successful AI response, never an offline reply.
@@ -82,7 +86,7 @@ function applyAiActionTags(answer) {
 }
 function appendReply(reply) {
   const cloud=typeof reply === 'object' && reply.cloud === true;
-  const text=CynPersona.reply(typeof reply === 'string' ? reply : reply.text);
+  const text=typeof reply === 'string' ? CynPersona.local(reply) : CynPersona.reply(reply.text);
   state.chats.push({role:'ai',text,...(cloud ? {cloud:true,cloudText:reply.cloudText} : {})});
   saveState();renderChats();speakText(text);
 }

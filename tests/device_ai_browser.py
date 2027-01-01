@@ -61,8 +61,8 @@ try:
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     # Chat uses the model, with related facts; commands and exact answers do not.
     ask('remember that my dog is Zorro')
-    assert ask('gift ideas for my dog')=='Head tilt. Hello from the model'
-    sent=page.evaluate('window.lastMessages');assert 'Zorro' in sent[0]['content'] and sent[-1]['content']=='gift ideas for my dog'
+    assert ask('gift ideas for my dog').endswith('. Hello from the model')
+    sent=page.evaluate('window.lastMessages');assert 'Zorro' in sent[0]['content'] and sent[1]['role']=='user' and sent[-1]['content']=='gift ideas for my dog'
     page.evaluate('window.lastMessages=null')
     for text,want in [('2 + 3 * 4','14'),('add milk to tasks','milk'),('what time is it','It is'),('what is my dog','Zorro')]: assert want in ask(text),text
     assert page.evaluate('window.lastMessages')is None
@@ -80,7 +80,7 @@ try:
     assert "don't know" in ask('zzz qqq') and page.evaluate("JSON.parse(localStorage.fake_models).length")==1
     page.reload();assert 'Off. Cached' in status.text_content()
     page.locator('#device-ai-toggle').click()
-    assert ask('zzz qqq')=='Head tilt. Hello from the model'
+    assert ask('zzz qqq').endswith('. Hello from the model')
     # Stop during a reply settles the send, never sends to Google and never saves a partial reply.
     page.evaluate("window.generateDelay=1000;apiKey='fixture'")
     page.locator('#chat-input').fill('a very slow story');page.locator('#chat-input').press('Enter')
@@ -88,7 +88,7 @@ try:
     page.get_by_role('button',name='Base',exact=True).click()
     page.locator('#device-ai-toggle').click()
     page.wait_for_function('sending === false')
-    assert 'stopped on this device' in page.locator('.msg.ai').last.text_content()
+    assert 'I stopped.' in page.locator('.msg.ai').last.text_content()
     assert not cloud and page.locator('.pending').count()==0
     page.evaluate("window.generateDelay=0;apiKey=''")
     page.locator('#device-ai-toggle').click()
@@ -98,11 +98,11 @@ try:
     assert 'off' in status.text_content() and main.text_content()=='Try Again'
     page.reload();assert 'interrupted' in status.text_content()
     page.evaluate('window.failLoad=false');assert "don't know" in ask('zzz qqq')
-    main.click();assert ask('hello there friend')=='Head tilt. Hello from the model'
+    main.click();assert ask('hello there friend').endswith('. Hello from the model')
     # A page the browser killed mid-answer must not crash again on the next message.
     page.evaluate("localStorage.setItem('jarvis_device_ai_busy','1')")
     page.reload();assert 'interrupted' in status.text_content() and "don't know" in ask('zzz qqq')
-    main.click();assert ask('zzz qqq')=='Head tilt. Hello from the model'
+    main.click();assert ask('zzz qqq').endswith('. Hello from the model')
     # Cancellation while the model is allocating also settles safely.
     base_button=page.get_by_role('button',name='Base',exact=True);base_button.click()
     page.locator('#device-ai-toggle').click();page.locator('#device-ai-toggle').click()
@@ -110,7 +110,7 @@ try:
     page.locator('#chat-input').fill('load cancellation fixture');page.locator('#chat-input').press('Enter')
     page.wait_for_selector('.pending');base_button.click();page.locator('#device-ai-toggle').click()
     page.wait_for_function('sending === false')
-    assert 'stopped on this device' in page.locator('.msg.ai').last.text_content()
+    assert 'I stopped.' in page.locator('.msg.ai').last.text_content()
     assert not page.evaluate("DeviceAI.ready()")
     page.evaluate('window.slowLoad=0');page.locator('#device-ai-toggle').click()
     # The browser can clear the file on its own.

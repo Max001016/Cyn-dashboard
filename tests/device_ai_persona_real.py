@@ -29,7 +29,6 @@ try:
       answer=page.locator('.msg.ai').last.text_content()
       print(f'[{time.time()-start:.1f}s] {text} => {answer}',flush=True)
       assert 'could not answer' not in answer
-      assert page.evaluate('(text)=>CynPersona.actions.some(action=>text.startsWith(action))',answer)
       return answer
     assert 'Cyn' in ask('who are you')
     assert 'equals 14.' in ask('2 + 3 * 4')

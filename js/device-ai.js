@@ -5,6 +5,7 @@ const DeviceAI=typeof document === "undefined" ? null : (() => {
     smart:{label:'Smart',mb:446,url:'https://huggingface.co/LiquidAI/LFM2-700M-GGUF/resolve/fd39e80d7a5ac61494ffff577e61bbbfddbd0d02/LFM2-700M-Q4_0.gguf'},
     light:{label:'Light',mb:219,url:'https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/resolve/657e078c94084481950a2d555a941481f715536b/LFM2.5-350M-Q4_0.gguf'}
   };
+  const STOPPED='stopped on this device';
   const ENGINE_MB=17,ENGINE_CACHE='cyn-engine-wllama-4.1.0';
   const ENGINE_FILES=['vendor/wllama/wllama.js','vendor/wllama/wllama.wasm'];
   const SAVED_KEY='jarvis_device_ai',BUSY_KEY='jarvis_device_ai_busy',OFF_KEY='jarvis_device_ai_off';
@@ -27,18 +28,18 @@ const DeviceAI=typeof document === "undefined" ? null : (() => {
   }
   async function unload() {
     session++;loading=null;
-    if (cancelAnswer) { cancelAnswer(new Error('stopped on this device'));cancelAnswer=null; }
+    if (cancelAnswer) { cancelAnswer(new Error(STOPPED));cancelAnswer=null; }
     const old=engine;engine=null;busy=false;
     try { await old?.exit(); } catch (_) { /* already terminated */ }
   }
   async function loadEngine(token) {
     const starting=await createEngine();
-    if (token !== session) { await starting.exit();throw new Error('stopped on this device'); }
+    if (token !== session) { await starting.exit();throw new Error(STOPPED); }
     engine=starting; // Track it before allocation, so Turn Off can terminate a load.
     const model=(await starting.modelManager.getModels()).find(m => m.url === MODELS[saved]?.url);
     if (!model) { setSaved('');enabled=false;render('The browser cleared the saved AI. Download it again when online.');throw new Error('the saved AI is gone'); }
     await starting.loadModel(model,{n_ctx:2048,n_gpu_layers:0});
-    if (token !== session) throw new Error('stopped on this device');
+    if (token !== session) throw new Error(STOPPED);
     return starting;
   }
   async function ask(messages,onText) {
@@ -53,7 +54,7 @@ const DeviceAI=typeof document === "undefined" ? null : (() => {
         let answer='';
         const stream=await active.createChatCompletion({messages,stream:true,max_tokens:180,temperature:0.3});
         for await (const chunk of stream) {
-          if (token !== session) throw new Error('stopped on this device');
+          if (token !== session) throw new Error(STOPPED);
           const piece=chunk.choices?.[0]?.delta?.content;
           if (piece) { answer+=piece;onText(plainText(answer)); }
         }
@@ -147,28 +148,27 @@ const DeviceAI=typeof document === "undefined" ? null : (() => {
       : 'Off. Nothing downloaded. Choose a size, then Download. Best on Wi-Fi.');
     el('reply-engine').textContent=ready() ? 'Open chat: on-device · Lists, facts, timers & math: built-in' : download ? 'Downloading · Open chat: optional Gemini or built-in' : 'On-device AI off · Open chat: optional Gemini or built-in';
   }
-  return {ready,ask,press,remove,toggle,render};
+  return {ready,ask,stopped:err => err?.message === STOPPED,press,remove,toggle,render};
 })();
 
 /* The model writes Markdown; the chat shows plain text. */
 function plainText(text) { return text.replace(/\*\*|__|^#{1,6}\s+/gm,'').trimStart(); }
 
 /* What the model sees: who it is, saved facts that share a word with the question, recent chat. */
-function buildDeviceMessages(chats,facts,modeTitle) {
+function buildDeviceMessages(chats,facts) {
+  const persona=typeof CynPersona !== 'undefined' ? CynPersona : require('./persona.js');
   const recent=[];
   let room=2400; // characters, to stay inside the model's 2048-token window
   for (const message of chats.slice(-8).reverse()) {
-    const content=message.text.slice(0,recent.length ? 500 : 2000);
+    const content=(message.role === 'ai' ? persona.bare(message.text) : message.text).slice(0,recent.length ? 500 : 2000);
     if (recent.length && content.length > room) break;
     room-=content.length;
     recent.unshift({role:message.role === 'ai' ? 'assistant' : 'user',content});
   }
   while (recent.length && recent[0].role !== 'user') recent.shift();
   const related=facts.slice(0,6).map(fact => `- ${fact.slice(0,200)}`);
-  const system=[
-    `${typeof CynPersona !== 'undefined' ? CynPersona.instruction : require('./persona.js').instruction} You are in ${modeTitle}. Answer in at most three short sentences. You are offline: do not invent news, weather or anything live. List edits, timers and saved facts are handled by built-in commands, not you.`,
-    related.length ? `The user told you about themselves:\n${related.join('\n')}` : ''
-  ].filter(Boolean).join('\n');
-  return [{role:'system',content:system},...recent];
+  const system=[persona.smallInstruction,related.length ? `The user told you about themselves:\n${related.join('\n')}` : ''].filter(Boolean).join('\n');
+  const examples=persona.examples.flatMap(([user,assistant]) => [{role:'user',content:user},{role:'assistant',content:assistant}]);
+  return [{role:'system',content:system},...examples,...recent];
 }
 if (typeof module !== 'undefined' && module.exports) module.exports={buildDeviceMessages,plainText};

@@ -4,7 +4,7 @@ function normalizeText(text) {
 }
 function explicitTarget(text) {
   if (/\b(?:books?|reading|pages?)\b/i.test(text)) return 'books';
-  if (/\b(?:tasks?|to[\s-]?do|planning|schedule|errands?)\b/i.test(text)) return 'planning';
+  if (/\b(?:tasks?|to[\s-]?do|shopping|grocer(?:y|ies)|planning|schedule|errands?)\b/i.test(text)) return 'planning';
   if (/\b(?:materials?|engineering|parts?|supplies)\b/i.test(text)) return 'engineering';
   if (/\b(?:watch\s*list|movies?|anime|library|libary)\b/i.test(text)) return 'watchlist';
   if (/\b(?:martial arts|training|workout|drills?|capoeira)\b/i.test(text)) return 'martialArts';
@@ -52,7 +52,7 @@ function handleListAndModePhrases(rawText) {
   if (/^(?:what page|where am i|how far)\b/i.test(text)) return listReply('books',text);
   if ((m=text.match(/^(?:i (?:want|wanna|need) to (?:watch|see)|remind me to watch|keep track of)\s+(.+)$/i))) return applyListMutation('watchlist',m[1]);
   if ((m=text.match(/^(?:i (?:have to|need to|gotta|must)|don't forget to)\s+(.+)$/i))) return applyListMutation('planning',m[1]);
-  const suffix=/\s+(?:to|in|on|for|from)\s+(?:my\s+)?(watch\s*list|libary(?: list)?|library(?: list)?|books?|tasks?|task list|to[\s-]?do(?: list)?|materials?|engineering(?: list)?|training log|workout log|martial arts(?: log)?|list|notes)$/i;
+  const suffix=/\s+(?:to|in|on|for|from)\s+(?:my\s+)?(watch\s*list|libary(?: list)?|library(?: list)?|books?|tasks?|task list|to[\s-]?do(?: list)?|(?:shopping|grocery|groceries)(?: list)?|materials?|engineering(?: list)?|training log|workout log|martial arts(?: log)?|list|notes)$/i;
   if ((m=text.match(/^(add|put|save|log|jot(?: down)?|toss|stick|throw|drop|queue|bookmark|record|track|note|write down|append|place|file|store|remove|delete)\s+(.+)$/i))) {
     const tail=m[2].match(suffix);
     const item=tail ? m[2].slice(0,tail.index) : m[2];
@@ -125,8 +125,8 @@ function generateSmartReply(text) {
   if (clock) return clock;
   const recalled=recallFromMemory(text);
   if (recalled) return recalled;
-  if (/^(?:hi|hello|hey|sup|yo)$/.test(lower)) return `${cue} Online in ${MODE_TITLES[state.mode]}.`;
-  if (/who are you|your name/.test(lower)) return `${cue} I am Cyn. Your little dashboard companion. I keep your lists close.`;
+  const chat=CynPersona.smallTalk(text);
+  if (chat) return chat;
   const matches=findMatchingCapabilities(text);
   if (matches.length) return `${cue} Closest offline matches:\n`+matches.map(m => `${m.text} — ${m.nextAction}`).join('\n');
   return `${cue} I don't know that one offline. Say "remember that..." to save a fact, or ask about your lists, time, date, math or a timer.`;
