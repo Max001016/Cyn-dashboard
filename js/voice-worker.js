@@ -28,7 +28,7 @@ async function speak({id,text}) {
       speed:new ort.Tensor('float32',[0.85],[1])
     });
     if (id !== latest) return;
-    const audio=CynRobot.robot(Object.values(out)[0].data,RATE,{seed:1+ids.length*97});
+    const audio=CynRobot.robot(Object.values(out)[0].data,RATE,{seed:1+Math.floor(Math.random()*1e9)});
     if (audio.length) postMessage({type:'audio',id,audio,rate:RATE},[audio.buffer]);
   }
   postMessage({type:'done',id});

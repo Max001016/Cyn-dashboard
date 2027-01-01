@@ -150,29 +150,29 @@
     if (site && website) {
       links.push({label:`Open ${host(website)}`,url:website});
       links.push(place ? {label:`Find it on ${host(website)}`,url:google(`${topic} site:${host(website)}`)} : {label:'Search Google instead',url:google(`${topic} website`)});
-      return {text:place ? `I found the website of ${page.title}, master. The second button searches only that website for "${topic}".` : `I found the website of ${page.title}, master. I did not go in without you.`,links};
+      return {text:place ? `I found the website of ${page.title}, {you}. The second button searches only that website for "${topic}".` : `I found the website of ${page.title}, {you}. I did not go in without you.`,links};
     }
     const search={label:'Search Google for this',url:google(place ? `${topic} ${place}` : site ? `${topic} website` : topic)};
-    if (site) return {text:`I could not find an official website for "${place || topic}", master. Google may know.`,links:[search,...(page ? [wiki(page)] : [])]};
+    if (site) return {text:`I could not find an official website for "${place || topic}", {you}. Google may know.`,links:[search,...(page ? [wiki(page)] : [])]};
     if (page) {
       links.push(wiki(page));
       if (website) links.push({label:`Open ${host(website)}`,url:website});
       links.push(search);
       const about=summary(page.extract) || `I found a page called ${page.title}.`;
-      return {text:`I dug this up on Wikipedia, master.\n${about}${several ? `\n"${several.title}" can mean other things too. Tell me more if this is the wrong one.` : exact ? '' : `\nThat is the general page. If your answer is not in it, try the Google button.`}`,links};
+      return {text:`I dug this up on Wikipedia, {you}.\n${about}${several ? `\n"${several.title}" can mean other things too. Tell me more if this is the wrong one.` : exact ? '' : `\nThat is the general page. If your answer is not in it, try the Google button.`}`,links};
     }
-    if (several) return {text:`"${several.title}" can mean more than one thing, master. Pick from the list, or tell me which one.`,links:[wiki(several),search]};
-    if (closest) return {text:`I did not find a page for that, master. The closest one is "${closest.title}", and it may be wrong. Google will know more.`,links:[search,wiki(closest)]};
-    return {text:'I found nothing on Wikipedia, master. Google will know more.',links:[search]};
+    if (several) return {text:`"${several.title}" can mean more than one thing, {you}. Pick from the list, or tell me which one.`,links:[wiki(several),search]};
+    if (closest) return {text:`I did not find a page for that, {you}. The closest one is "${closest.title}", and it may be wrong. Google will know more.`,links:[search,wiki(closest)]};
+    return {text:'I found nothing on Wikipedia, {you}. Google will know more.',links:[search]};
   }
   async function answer(request) {
-    if (request.missing) return {text:'Look up what, master? Say "look up" and then the thing.'};
+    if (request.missing) return {text:'Look up what, {you}? Say "look up" and then the thing.'};
     const {topic,place,site}=request;
     const controller=new AbortController(), timeout=setTimeout(() => controller.abort(),WAIT_MS);
     try { return compose(request,await find(place || topic,site,controller.signal)); }
     catch (_) {
-      if (root.navigator && root.navigator.onLine === false) return {text:'I cannot reach the internet, master. Ask me again when it is back.'};
-      return {text:'Wikipedia did not answer me, master. You can still search Google.',links:[{label:'Search Google for this',url:google(place ? `${topic} ${place}` : site ? `${topic} website` : topic)}]};
+      if (root.navigator && root.navigator.onLine === false) return {text:'I cannot reach the internet, {you}. Ask me again when it is back.'};
+      return {text:'Wikipedia did not answer me, {you}. You can still search Google.',links:[{label:'Search Google for this',url:google(place ? `${topic} ${place}` : site ? `${topic} website` : topic)}]};
     } finally { clearTimeout(timeout); }
   }
   const lookup={lookupRequest,pickPage,summary,officialSite,compose,answer};

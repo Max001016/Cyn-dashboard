@@ -1,7 +1,8 @@
-/* Turns a clear voice into her small flat robot one: steady pitch, smaller mouth, metal edge, small
-   glitches. Max picked these settings by ear (sample C). Original sound effect, no actor's voice. */
+/* Turns a clear voice into her small robot one: a steadier pitch, smaller mouth, a light metal edge.
+   Max picked the voice by ear (sample C), then asked for less robot and less stutter. Original
+   sound effect, no actor's voice. `glitch` is the chance that one sentence sticks, once. */
 (function(root) {
-  const CYN={pitch:280,formant:1.16,expression:0.05,metal:0.5,ring:0.22,ringHz:70,glitch:0.2,slow:1,seed:3};
+  const CYN={pitch:280,formant:1.13,expression:0.4,metal:0.2,ring:0.05,ringHz:70,glitch:0.1,slow:1,seed:3};
   function pitchTrack(x,sr) {
     const hop=Math.round(sr*0.01),win=Math.round(sr*0.03),lo=Math.floor(sr/420),hi=Math.ceil(sr/90),out=[];
     let peak=0;for (const v of x) peak=Math.max(peak,Math.abs(v));
@@ -38,18 +39,19 @@
     const d=Math.round(sr*0.0067),z=new Float32Array(y.length);
     for (let i=0;i<y.length;i++) { const fb=i>=d ? z[i-d]*o.metal : 0;z[i]=y[i]+fb; }
     for (let i=0;i<z.length;i++) z[i]=z[i]*(1-o.ring)+z[i]*Math.sin(2*Math.PI*o.ringHz*i/sr)*o.ring;
-    // Glitches: the sound sticks for a moment on a loud spot.
-    const out=[],size=Math.round(sr*0.055),seed=o.seed || 1;let r=seed,wait=Math.round(sr*0.5);
+    // Now and then the sound sticks for a moment, on one loud spot after the first half second.
+    const out=[],size=Math.round(sr*0.055);let r=o.seed || 1;
     const rand=() => (r=(r*16807)%2147483647)/2147483647;
-    for (let i=0;i<z.length;) {
-      let e=0;for (let j=i;j<Math.min(z.length,i+size);j++) e+=Math.abs(z[j]);
-      const stick=i>wait && e/size>0.05 && rand()<o.glitch;
-      for (let k=0;k<(stick ? 3 : 1);k++) for (let j=0;j<size && i+j<z.length;j++) {
-        const edge=stick ? Math.min(1,j/60,(size-j)/60) : 1;
-        const v=z[i+j]*edge;out.push(stick && k ? Math.round(v*24)/24 : v);
-      }
-      if (stick) wait=i+Math.round(sr*1.6);
-      i+=size;
+    rand();rand(); // small seeds start low
+    let stickAt=-1;
+    if (rand() < o.glitch) {
+      const spots=[];
+      for (let i=0;i<z.length;i+=size) { let e=0;for (let j=i;j<Math.min(z.length,i+size);j++) e+=Math.abs(z[j]);if (i > sr*0.5 && e/size > 0.05) spots.push(i); }
+      if (spots.length) stickAt=spots[Math.floor(rand()*spots.length)];
+    }
+    for (let i=0;i<z.length;i+=size) {
+      const stick=i === stickAt;
+      for (let k=0;k<(stick ? 2 : 1);k++) for (let j=0;j<size && i+j<z.length;j++) out.push(z[i+j]*(stick ? Math.min(1,j/60,(size-j)/60) : 1));
     }
     let peak=0;for (const v of out) peak=Math.max(peak,Math.abs(v));
     if (!peak) return new Float32Array(0);

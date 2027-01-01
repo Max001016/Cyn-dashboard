@@ -73,7 +73,7 @@ try:
     # Unwell: only comfort. Serious words: help, before any lookup or AI.
     ask(page,'I feel sick');assert page.evaluate("CynMoods.mood()")=='gentle' and hidden()
     page.evaluate("document.activeElement.blur();posY=GROUND;switchAction('walk');CynMoods.chatter()")
-    assert page.evaluate("CynPersona.chatter.gentle.includes(document.getElementById('cyn-bubble').textContent)")
+    assert page.evaluate("CynPersona.chatter.gentle.map(CynPersona.plain).includes(CynPersona.plain(document.getElementById('cyn-bubble').textContent))")
     assert page.evaluate("(async()=>{let b='';const f=fetch;window.fetch=async(u,o)=>{b=o.body;throw Error('x')};await askRealAI('hi');window.fetch=f;return b})()").find('not feeling well')<0,'feeling unwell stays on the phone'
     assert '988' in ask(page,'look up how to kill myself')
     # Damaged saved time never stops the page.

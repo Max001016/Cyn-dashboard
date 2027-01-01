@@ -3,6 +3,7 @@ import base64,json,os,subprocess,time,threading
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+from boxes import open_boxes
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
@@ -15,7 +16,7 @@ try:
     # Nothing may reach the real Google, even if a stand-in route is missed.
     browser=pw.chromium.launch(args=['--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND'])
     # A service worker can carry requests past ctx.route, so it gets its own context at the end.
-    ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block')
+    ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block');open_boxes(ctx)
     page=ctx.new_page(); errors=[]; payloads=[];accept=True;dialogs=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     def dialog(d):
@@ -195,7 +196,7 @@ try:
     page.screenshot(path=str(out/'after-desktop.png'))
     # Install the actual worker and reload offline, rather than just mocking fetch.
     saved=ctx.storage_state();ctx.close()
-    ctx=browser.new_context(viewport={'width':390,'height':844},storage_state=saved)
+    ctx=browser.new_context(viewport={'width':390,'height':844},storage_state=saved);open_boxes(ctx)
     page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',dialog)
     page.goto(url);page.evaluate('navigator.serviceWorker.ready')
     page.reload();page.wait_for_timeout(300)

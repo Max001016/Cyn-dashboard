@@ -50,8 +50,8 @@ async function answerOffline(text) {
   const action=CynPersona.action(),inCharacter=answer => `${action} ${CynPersona.bare(answer)}`;
   showPendingReply(`${action} Thinking on this device…`);
   try {
-    const mood=CynMoods.mood(),answer=await DeviceAI.ask(buildDeviceMessages(state.chats,facts,CynPersona.moodHint(mood,''),DeviceAI.room()),part => showPendingReply(inCharacter(part)));
-    return {text:`${inCharacter(answer)} ${CynPersona.aside(text,answer,mood)}`.trim(),cloud:false};
+    const mood=CynMoods.mood(),answer=await DeviceAI.ask(buildDeviceMessages(state.chats,facts,CynPersona.moodHint(mood,''),DeviceAI.room()),part => showPendingReply(inCharacter(CynPersona.plain(CynPersona.places(part)))));
+    return {text:`${inCharacter(CynPersona.address(CynPersona.places(answer)))} ${CynPersona.aside(text,answer,mood)}`.trim(),cloud:false};
   }
   catch (err) {
     if (DeviceAI.stopped(err)) return 'Slow blink. I stopped. You can ask me again.';
@@ -111,7 +111,8 @@ async function sendMessage() {
     state.chats.push({role:'user',text});input.value='';saveState();renderChats();
     if (lookup) {
       showPendingReply(`${CynPersona.action()} Sniffing around the internet…`);
-      appendReply(await CynLookup.answer(lookup));
+      const found=await CynLookup.answer(lookup);
+      appendReply({...found,text:CynPersona.address(found.text)});
       return;
     }
     const local=CynPersona.firstReply(text) || handleLocalCommand(text);

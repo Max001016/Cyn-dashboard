@@ -23,9 +23,24 @@
     const apiKeyInput = document.getElementById('api-key-input');
     if (apiKeyInput && apiKey) apiKeyInput.value = apiKey;
 
+    /* The boxes in Base start folded. Which ones he left open is remembered on this device. */
+    const BOXES_KEY = 'jarvis_open_boxes';
+    function setUpBoxes() {
+      const boxes = [...document.querySelectorAll('details.fold')], open = (CynData.getRaw(BOXES_KEY) || '').split(',');
+      boxes.forEach(box => {
+        box.open = open.includes(box.dataset.box);
+        box.addEventListener('toggle', () => CynData.setRaw(BOXES_KEY, boxes.filter(one => one.open).map(one => one.dataset.box).join(',')));
+      });
+      showKeyBrief();
+    }
+    function showKeyBrief() {
+      document.getElementById('api-key-brief').textContent = apiKey ? 'Key saved' : 'No key';
+    }
+
     function saveApiKey() {
       apiKey = document.getElementById('api-key-input').value.trim();
       CynData.setRaw('jarvis_api_key', apiKey);
+      showKeyBrief();
       alert('API key saved locally on this device.');
     }
 

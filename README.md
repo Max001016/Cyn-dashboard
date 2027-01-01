@@ -38,7 +38,7 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 - `js/device-ai.js`: optional language model that runs on the device; downloads, loads and asks it.
 - `vendor/wllama/`: the engine for it (wllama 4.1.0, MIT, unmodified). Keep both files at the same version.
 - `js/devices.js`: the iPhone, iPad and Computer tabs. Each tab's layout is in styles.css and its AI choices are in js/device-ai.js.
-- `js/timer.js`: deadline-based rest timer.
+- `js/timer.js`: deadline-based rest timer, its alarm, and keeping the screen on while it runs (up to an hour).
 - `js/app.js`: lists, mode controls, her speaking voice and rendering.
 - `js/voice.js`: the microphone.
 - `js/cyn-voice.js`: Cyn's own voice: the download button, playing it, and falling back to the device's voice.

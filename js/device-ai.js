@@ -201,6 +201,7 @@ const DeviceAI=typeof document === "undefined" ? null : (() => {
       ? `The previous ${MODELS[saved].label} AI session stopped or was interrupted. It is off for now. Try again, or choose a smaller AI.`
       : saved ? `${MODELS[saved].label} AI is saved on this device. ${enabled ? busy ? 'Thinking locally. Turn Off stops the reply.' : engine ? 'Enabled. Ready for another on-device reply.' : 'Enabled. The first answer loads it into memory.' : 'Off. Cached files stay until deleted.'}`
       : 'Off. Nothing downloaded. Choose a size, then Download. Best on Wi-Fi.');
+    el('device-ai-brief').textContent=download ? `Downloading ${Math.round((bar.value || 0)*100)}%` : !saved ? 'Not downloaded' : paused ? 'Stopped' : `${MODELS[saved].label} · ${enabled ? 'on' : 'off'}`;
     el('reply-engine').textContent=ready() ? 'Open chat: on-device · Lists, facts, timers & math: built-in' : download ? 'Downloading · Open chat: optional Gemini or built-in' : 'On-device AI off · Open chat: optional Gemini or built-in';
   }
   return {ready,ask,pick,tabChanged,room:() => MODELS[saved]?.room || 2400,stopped:err => err?.message === STOPPED,press,remove,toggle,render};
@@ -215,7 +216,7 @@ function buildDeviceMessages(chats,facts,mood='',budget=2400) {
   const recent=[];
   let room=budget; // characters, to stay inside the model's window
   for (const message of chats.filter(chat => !chat.greeting).slice(-8).reverse()) {
-    const content=(message.role === 'ai' ? persona.withoutAside(persona.bare(message.text)) : message.text).slice(0,recent.length ? 500 : 2000);
+    const content=(message.role === 'ai' ? persona.plain(persona.withoutAside(persona.bare(message.text))) : message.text).slice(0,recent.length ? 500 : 2000);
     if (recent.length && content.length > room) break;
     room-=content.length;
     recent.unshift({role:message.role === 'ai' ? 'assistant' : 'user',content});
