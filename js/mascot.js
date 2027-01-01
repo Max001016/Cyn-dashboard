@@ -51,6 +51,7 @@
        up twice in a row. "turn" strolls back the other way; "climb" walks on to the wall ahead. */
     const PLANS = { turn: 2, climb: 3, tea: 3, lay: 2, hologram: 2, planet: 2, sit: 2 };
     function pickPlan() {
+      PLANS.lay = CynMoods.isNight(new Date()) ? 5 : 2; // sleepier at night
       const names = Object.keys(PLANS).filter(name => name !== plan && name !== lastDone);
       let roll = Math.random() * names.reduce((sum, name) => sum + PLANS[name], 0);
       return names.find(name => (roll -= PLANS[name]) < 0) || names[0];
@@ -71,6 +72,15 @@
       afterStop = action;
       playsLeft = 1;
       actionFrames = pickFidgets(Math.floor(seconds * 1000 / TICK_MS)).map(getFrame);
+      sprite.src = actionFrames[0];
+    }
+    /* A nice word makes her wiggle her claws and wave, when she is on the floor and free. */
+    function celebrate() {
+      if (isDragging || posY > GROUND || ['fall', 'land'].includes(stateAction) || isClimbing()) return;
+      switchAction('stand');
+      afterStop = 'walk';
+      playsLeft = 1;
+      actionFrames = [...FIDGETS.claws, ...FIDGETS.claws, ...FIDGETS.tilt].map(getFrame);
       sprite.src = actionFrames[0];
     }
     /* Whole fidgets that fit in this many steps, never the same one twice in a row. */
@@ -111,6 +121,17 @@
       sprite.style.bottom = posY + 'px';
       const facingRight = isClimbing() ? stateAction === 'climbRight' : vx > 0;
       sprite.style.transform = `scaleX(${facingRight ? -1 : 1})${stateAction === 'drag' ? ' scale(1.06)' : ''}`;
+      placeBubble();
+    }
+    /* Her speech bubble floats over her head, and stays on the screen near a wall. */
+    const bubble = document.getElementById('cyn-bubble');
+    function placeBubble() {
+      if (!bubble.classList.contains('shown')) return;
+      const middle = posX + (sprite.offsetWidth || 96) / 2, width = bubble.offsetWidth;
+      const left = Math.max(6, Math.min(window.innerWidth - width - 6, middle - width / 2));
+      bubble.style.left = left + 'px';
+      bubble.style.bottom = Math.min(posY + (sprite.offsetHeight || 96) + 10, window.innerHeight - bubble.offsetHeight - 6) + 'px';
+      bubble.style.setProperty('--tail', Math.max(14, Math.min(width - 14, middle - left)) + 'px');
     }
 
     window.addEventListener('resize', () => { clampPosition(); applySpritePosition(); });

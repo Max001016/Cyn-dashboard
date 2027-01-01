@@ -40,6 +40,7 @@ try:
     page=ctx.new_page();errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
     page.goto(f'http://127.0.0.1:{server.server_port}/')
+    page.get_by_role('button',name='Base',exact=True).click() # at night she opens in Night mode
     main=page.locator('#device-ai-main');status=page.locator('#device-ai-status')
     def wait_status(text): page.wait_for_function("t=>document.getElementById('device-ai-status').textContent.includes(t)",arg=text)
     def ask(text):
