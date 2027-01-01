@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>JARVIS // Personal Dashboard</title>
+
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #131b2e;
+      --accent: #38bdf8;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #1e293b;
+    }
+
+    body.night-mode {
+      --bg: #050507;
+      --panel: #0c0d12;
+      --accent: #64748b;
+      --text: #94a3b8;
+      --border: #1a1c23;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mode-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    button, select, input {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+
+    button { cursor: pointer; font-weight: 600; }
+    button.active { background: var(--accent); color: #050810; border-color: var(--accent); }
+    button:active { transform: scale(0.97); }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      padding: 12px;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 768px) {
+      main {
+        grid-template-columns: 1.4fr 1fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #chat-box {
+      height: 45vh;
+      min-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .msg {
+      padding: 9px 12px;
+      border-radius: 10px;
+      max-width: 88%;
+      line-height: 1.4;
+      font-size: 0.95rem;
+    }
+
+    .msg.user { align-self: flex-end; background: #1d4ed8; color: #fff; }
+    .msg.ai { align-self: flex-start; background: #0f172a; border: 1px solid var(--border); }
+
+    .input-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .input-row input[type="text"] { flex: 1; min-width: 140px; }
+
+    .mode-panel { display: none; flex-direction: column; gap: 10px; }
+    .mode-panel.active { display: flex; }
+
+    ul.clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    ul.clean-list li {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #timer-display {
+      font-size: 2.2rem;
+      font-weight: bold;
+      text-align: center;
+      letter-spacing: 2px;
+      color: var(--accent);
+    }
+
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+
+    #sprite-stage {
+      position: fixed;
+      bottom: 8px;
+      left: 0;
+      width: 100%;
+      height: 110px;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    #cyn-sprite {
+      position: absolute;
+      bottom: 0;
+      left: 20px;
+      height: 96px;
+      image-rendering: pixelated;
+      transition: transform 0.2s linear;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="mode-bar" id="mode-bar">
+      <button class="active" onclick="setMode('base', this)">Base</button>
+      <button onclick="setMode('night', this)">Night</button>
+      <button onclick="setMode('planning', this)">Planning</button>
+      <button onclick="setMode('engineering', this)">Engineering</button>
+      <button onclick="setMode('library', this)">Library</button>
+      <button onclick="setMode('martialArts', this)">Martial Arts</button>
+    </div>
+
+    <div class="btn-row">
+      <button id="auto-mode-btn" class="active" onclick="toggleAutoMode(this)">Auto-Switch: ON</button>
+      <button onclick="exportAllMemory()">Export USB</button>
+      <button onclick="document.getElementById('import-file').click()">Import USB</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importAllMemory(event)" />
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <h3 id="mode-title">Base Mode</h3>
+        <select id="voice-select" style="max-width:170px;"></select>
+      </div>
+
+      <div id="chat-box"></div>
+
+      <div class="input-row">
+        <input type="text" id="chat-input" placeholder="Type or tap Mic to speak..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        <button id="mic-btn" onclick="toggleVoice()">🎙 Mic</button>
+        <button onclick="sendMessage()">Send</button>
+      </div>
+      <small id="mic-status" style="color:var(--muted);">Mic idle. Waits 4 seconds of silence so you never get cut off.</small>
+    </section>
+
+    <section class="card">
+      <div id="panel-base" class="mode-panel active">
+        <h3>Base Mode</h3>
+        <p style="color:var(--muted); font-size:0.9rem;">Open chat for everyday questions, notes, and ideas. Tap a mode or say a trigger word to switch tools.</p>
+        <label style="font-size:0.85rem; color:var(--muted);">Attach Photo / Sketch:</label>
+        <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" />
+      </div>
+
+      <div id="panel-night" class="mode-panel">
+        <h3>Night Mode</h3>
+        <p style="color:var(--muted); font-size:0.9rem;">Low-glare screen active for late-night sessions.</p>
+      </div>
+
+      <div id="panel-planning" class="mode-panel">
+        <h3>Planning & Maps</h3>
+        <div class="input-row">
+          <input type="text" id="map-query" placeholder="Enter address or place..." />
+          <button onclick="openMaps()">Open GPS</button>
+        </div>
+        <div class="input-row">
+          <input type="text" id="task-input" placeholder="Add task..." />
+          <button onclick="addItem('tasks', 'task-input', 'task-list')">Add</button>
+        </div>
+        <ul id="task-list" class="clean-list"></ul>
+      </div>
+
+      <div id="panel-engineering" class="mode-panel">
+        <h3>Engineering Materials & Notes</h3>
+        <div class="input-row">
+          <input type="text" id="mat-input" placeholder="Material I have / need..." />
+          <button onclick="addItem('materials', 'mat-input', 'mat-list')">Add</button>
+        </div>
+        <ul id="mat-list" class="clean-list"></ul>
+      </div>
+
+      <div id="panel-library" class="mode-panel">
+        <h3>Library: Watchlist / Books / Art</h3>
+        <div class="input-row">
+          <input type="text" id="watch-input" placeholder="Show, movie, or book idea..." />
+          <button onclick="addItem('watchlist', 'watch-input', 'watch-list')">Save</button>
+        </div>
+        <ul id="watch-list" class="clean-list"></ul>
+      </div>
+
+      <div id="panel-martialArts" class="mode-panel">
+        <h3>Rest Timer</h3>
+        <div id="timer-display">00:00</div>
+        <div class="btn-row">
+          <button onclick="startRestTimer(30)">30s</button>
+          <button onclick="startRestTimer(60)">60s</button>
+          <button onclick="startRestTimer(90)">90s</button>
+          <button onclick="stopRestTimer()">Stop</button>
+        </div>
+
+        <h3 style="margin-top:8px;">Training Log</h3>
+        <div class="input-row">
+          <input type="text" id="ma-drill" placeholder="Drill / Form" />
+          <input type="number" id="ma-sets" placeholder="Sets" min="1" style="max-width:70px;" />
+          <input type="number" id="ma-reps" placeholder="Reps" min="1" style="max-width:70px;" />
+          <button onclick="addTrainingLog()">Log</button>
+        </div>
+        <input type="text" id="ma-notes" placeholder="Focus notes (footwork, balance...)" />
+        <ul id="ma-log-list" class="clean-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <div id="sprite-stage">
+    <img id="cyn-sprite" src="sprites/shime1.png" alt="Mascot" onerror="this.style.display='none'" />
+  </div>
+
+  <script>
+    const MODE_ORDER = ['base', 'night', 'planning', 'engineering', 'library', 'martialArts'];
+    const MODE_TITLES = {
+      base: 'Base Mode',
+      night: 'Night Mode',
+      planning: 'Planning Mode',
+      engineering: 'Engineering Mode',
+      library: 'Library Mode',
+      martialArts: 'Martial Arts Mode'
+    };
+
+    const MODE_CUES = {
+      base: ['Processing.', 'Acknowledged.', 'Slight head tilt.', 'Giggle.'],
+      night: ['Quietly logged.', 'Dimming sensors.', 'Low-power nod.'],
+      planning: ['Task recorded.', 'Schedule updated.', 'Crisp nod.'],
+      engineering: ['Calculating.', 'Data logged.', 'Curious tilt.'],
+      library: ['Saved to archive.', 'Noted.', 'Quiet giggle.'],
+      martialArts: ['Logged.', 'Ready posture.', 'Sheepish nod.']
+    };
+
+    const state = {
+      mode: 'base',
+      autoMode: true,
+      chats: JSON.parse(localStorage.getItem('jarvis_chats')) || [],
+      tasks: JSON.parse(localStorage.getItem('jarvis_tasks')) || [],
+      materials: JSON.parse(localStorage.getItem('jarvis_materials')) || [],
+      watchlist: JSON.parse(localStorage.getItem('jarvis_watchlist')) || [],
+      maLogs: JSON.parse(localStorage.getItem('jarvis_ma_logs')) || []
+    };
+
+    function getRandomCue(mode) {
+      const list = MODE_CUES[mode] || MODE_CUES.base;
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function saveState() {
+      localStorage.setItem('jarvis_chats', JSON.stringify(state.chats));
+      localStorage.setItem('jarvis_tasks', JSON.stringify(state.tasks));
+      localStorage.setItem('jarvis_materials', JSON.stringify(state.materials));
+      localStorage.setItem('jarvis_watchlist', JSON.stringify(state.watchlist));
+      localStorage.setItem('jarvis_ma_logs', JSON.stringify(state.maLogs));
+    }
+
+    function setMode(mode, btn) {
+      state.mode = mode;
+      document.body.classList.toggle('night-mode', mode === 'night');
+      document.getElementById('mode-title').textContent = MODE_TITLES[mode];
+
+      const buttons = document.querySelectorAll('#mode-bar button');
+      buttons.forEach(b => b.classList.remove('active'));
+      if (btn) {
+        btn.classList.add('active');
+      } else {
+        const idx = MODE_ORDER.indexOf(mode);
+        if (buttons[idx]) buttons[idx].classList.add('active');
+      }
+
+      document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-' + mode).classList.add('active');
+    }
+
+    function toggleAutoMode(btn) {
+      state.autoMode = !state.autoMode;
+      btn.classList.toggle('active', state.autoMode);
+      btn.textContent = `Auto-Switch: ${state.autoMode ? 'ON' : 'OFF'}`;
+    }
+
+    function autoDetectMode(text) {
+      if (!state.autoMode) return;
+      const lower = text.toLowerCase();
+      let detected = null;
+
+      if (lower.includes('night mode') || lower.includes('dim screen') || lower.includes('late night')) {
+        detected = 'night';
+      } else if (lower.includes('planning mode') || lower.includes('schedule') || lower.includes('gps')) {
+        detected = 'planning';
+      } else if (lower.includes('engineering mode') || lower.includes('material') || lower.includes('condense')) {
+        detected = 'engineering';
+      } else if (lower.includes('library mode') || lower.includes('watchlist') || lower.includes('book idea')) {
+        detected = 'library';
+      } else if (lower.includes('martial arts') || lower.includes('rest timer') || lower.includes('drill')) {
+        detected = 'martialArts';
+      } else if (lower.includes('base mode') || lower.includes('normal mode')) {
+        detected = 'base';
+      }
+
+      if (detected && detected !== state.mode) {
+        setMode(detected);
+      }
+    }
+
+    function renderChats() {
+      const box = document.getElementById('chat-box');
+      box.innerHTML = '';
+      state.chats.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'msg ' + m.role;
+        div.textContent = m.text;
+        box.appendChild(div);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      autoDetectMode(text);
+      state.chats.push({ role: 'user', text });
+      input.value = '';
+
+      const cue = getRandomCue(state.mode);
+      const reply = `${cue} Logged under ${MODE_TITLES[state.mode]}. Input recorded: "${text}"`;
+
+      state.chats.push({ role: 'ai', text: reply });
+      saveState();
+      renderChats();
+      speakText(reply);
+    }
+
+    function handlePhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      state.chats.push({ role: 'user', text: `[Attached photo: ${file.name}]` });
+      state.chats.push({ role: 'ai', text: `Image received: ${file.name}. Ready for notes.` });
+      saveState();
+      renderChats();
+    }
+
+    function loadVoices() {
+      const select = document.getElementById('voice-select');
+      const voices = speechSynthesis.getVoices();
+      select.innerHTML = '';
+      voices.forEach((v, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = v.name;
+        select.appendChild(opt);
+      });
+    }
+    speechSynthesis.onvoiceschanged = loadVoices;
+    loadVoices();
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const sentences = text.match(/[^.!?]+[.!?]*\s*/g) || [text];
+      const voices = speechSynthesis.getVoices();
+      const idx = document.getElementById('voice-select').value;
+
+      sentences.forEach((chunk, i) => {
+        const clean = chunk.trim();
+        if (!clean) return;
+        setTimeout(() => {
+          const utter = new SpeechSynthesisUtterance(clean);
+          if (voices[idx]) utter.voice = voices[idx];
+          utter.pitch = 1.25;
+          utter.rate = 0.9;
+          speechSynthesis.speak(utter);
+        }, i * 180);
+      });
+    }
+
+    let recognition = null;
+    let isListening = false;
+    let silenceTimer = null;
+
+    function toggleVoice() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        alert('Speech recognition is not supported in this browser.');
+        return;
+      }
+      if (isListening) {
+        recognition.stop();
+        return;
+      }
+
+      recognition = new SpeechRec();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+      let finalTranscript = '';
+
+      recognition.onstart = () => {
+        isListening = true;
+        document.getElementById('mic-btn').classList.add('active');
+        document.getElementById('mic-status').textContent = 'Listening... take your time.';
+      };
+
+      recognition.onresult = (event) => {
+        clearTimeout(silenceTimer);
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript + ' ';
+          else interim += event.results[i].transcript;
+        }
+        document.getElementById('chat-input').value = (finalTranscript + interim).trim();
+
+        silenceTimer = setTimeout(() => {
+          recognition.stop();
+          if (document.getElementById('chat-input').value.trim()) sendMessage();
+        }, 4000);
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        clearTimeout(silenceTimer);
+        document.getElementById('mic-btn').classList.remove('active');
+        document.getElementById('mic-status').textContent = 'Mic idle. Waits 4 seconds of silence so you never get cut off.';
+      };
+
+      recognition.start();
+    }
+
+    function addItem(key, inputId, listId) {
+      const input = document.getElementById(inputId);
+      const val = input.value.trim();
+      if (!val) return;
+      state[key].unshift(val);
+      input.value = '';
+      saveState();
+      renderList(key, listId);
+    }
+
+    function deleteItem(key, index, listId) {
+      state[key].splice(index, 1);
+      saveState();
+      renderList(key, listId);
+    }
+
+    function renderList(key, listId) {
+      const ul = document.getElementById(listId);
+      ul.innerHTML = '';
+      state[key].forEach((text, i) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span>${text}</span><button onclick="deleteItem('${key}', ${i}, '${listId}')">✕</button>`;
+        ul.appendChild(li);
+      });
+    }
+
+    function openMaps() {
+      const q = document.getElementById('map-query').value.trim();
+      if (q) window.open(`https://maps.apple.com/?q=${encodeURIComponent(q)}`, '_blank');
+    }
+
+    function addTrainingLog() {
+      const drill = document.getElementById('ma-drill').value.trim();
+      if (!drill) return;
+      state.maLogs.unshift({
+        date: new Date().toLocaleDateString(),
+        drill,
+        sets: document.getElementById('ma-sets').value || 1,
+        reps: document.getElementById('ma-reps').value || 1,
+        notes: document.getElementById('ma-notes').value.trim()
+      });
+      ['ma-drill', 'ma-sets', 'ma-reps', 'ma-notes'].forEach(id => document.getElementById(id).value = '');
+      saveState();
+      renderTrainingLogs();
+    }
+
+    function renderTrainingLogs() {
+      const ul = document.getElementById('ma-log-list');
+      ul.innerHTML = '';
+      state.maLogs.forEach((e, i) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span><strong>${e.date}</strong>: ${e.drill} (${e.sets}×${e.reps}) ${e.notes ? '— ' + e.notes : ''}</span>
+                        <button onclick="state.maLogs.splice(${i},1);saveState();renderTrainingLogs();">✕</button>`;
+        ul.appendChild(li);
+      });
+    }
+
+    let restInterval = null;
+    let audioCtx = null;
+
+    function playRestBeep() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      [0, 0.22].forEach(delay => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(0.25, audioCtx.currentTime + delay);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + 0.15);
+      });
+    }
+
+    function startRestTimer(sec) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      stopRestTimer();
+      let rem = sec;
+      const update = () => {
+        const m = String(Math.floor(rem / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        document.getElementById('timer-display').textContent = `${m}:${s}`;
+      };
+      update();
+      restInterval = setInterval(() => {
+        rem--; update();
+        if (rem <= 0) { stopRestTimer(); playRestBeep(); }
+      }, 1000);
+    }
+
+    function stopRestTimer() {
+      clearInterval(restInterval);
+      document.getElementById('timer-display').textContent = '00:00';
+    }
+
+    function exportAllMemory() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'jarvis_memory.json';
+      a.click();
+    }
+
+    function importAllMemory(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const data = JSON.parse(e.target.result);
+        ['chats', 'tasks', 'materials', 'watchlist', 'maLogs'].forEach(k => {
+          if (data[k]) state[k] = data[k];
+        });
+        saveState();
+        initUI();
+      };
+      reader.readAsText(file);
+    }
+
+    const sprite = document.getElementById('cyn-sprite');
+    const frames = ['sprites/shime1.png', 'sprites/shime2.png', 'sprites/shime3.png'];
+    let posX = 20, dir = 1, frameIdx = 0;
+
+    setInterval(() => {
+      if (sprite.style.display === 'none') return;
+      const maxW = Math.max(60, window.innerWidth - 100);
+      posX += dir * 6;
+      if (posX > maxW) dir = -1;
+      if (posX < 10) dir = 1;
+      sprite.style.left = posX + 'px';
+      sprite.style.transform = dir === -1 ? 'scaleX(-1)' : 'scaleX(1)';
+      frameIdx = (frameIdx + 1) % frames.length;
+      sprite.src = frames[frameIdx];
+    }, 350);
+
+    function initUI() {
+      renderChats();
+      renderList('tasks', 'task-list');
+      renderList('materials', 'mat-list');
+      renderList('watchlist', 'watch-list');
+      renderTrainingLogs();
+    }
+    initUI();
+  </script>
+</body>
+</html>
