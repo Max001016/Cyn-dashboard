@@ -64,7 +64,7 @@ try:
     assert ask('gift ideas for my dog').endswith('. Hello from the model')
     sent=page.evaluate('window.lastMessages');assert 'Zorro' in sent[0]['content'] and sent[1]['role']=='user' and sent[-1]['content']=='gift ideas for my dog'
     page.evaluate('window.lastMessages=null')
-    for text,want in [('2 + 3 * 4','14'),('add milk to tasks','milk'),('what time is it','It is'),('what is my dog','Zorro')]: assert want in ask(text),text
+    for text,want in [('2 + 3 * 4','14'),('add milk to tasks','milk'),('what time is it','It is'),('hey Cyn, what time is it right now?','It is'),('what is my dog','Zorro')]: assert want in ask(text),text
     assert page.evaluate('window.lastMessages')is None
     # Enabled local model has priority over a key. No Google request, including failures.
     cloud=[]

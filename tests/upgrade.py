@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as tmp:
       }""")
       active[0]=str(root)
       page.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update())')
-      page.wait_for_function("caches.has('cyn-dashboard-v4')",timeout=30000)
+      page.wait_for_function("caches.has('cyn-dashboard-v5')",timeout=30000)
       page.wait_for_function("caches.keys().then(k=>!k.includes('cyn-dashboard-v1'))",timeout=30000)
       page.reload();page.wait_for_function("typeof sending !== 'undefined'")
       state=page.evaluate('JSON.parse(JSON.stringify(state))')
@@ -41,12 +41,12 @@ with tempfile.TemporaryDirectory() as tmp:
       assert state['books'][0]['page']==42
       assert state['watchlist']==[{'title':'Legacy Movie','stage':'To Watch'}]
       for file in ['styles.css',*['js/'+p.name for p in (root/'js').glob('*.js')]]:
-        assert page.evaluate("(file)=>caches.open('cyn-dashboard-v4').then(c=>c.match(file).then(Boolean))",file),file
+        assert page.evaluate("(file)=>caches.open('cyn-dashboard-v5').then(c=>c.match(file).then(Boolean))",file),file
       ctx.set_offline(True);page.reload();page.wait_for_timeout(200)
       page.locator('#chat-input').fill('what do you know about my bike')
       page.locator('#chat-input').press('Enter')
       assert 'blue' in page.locator('.msg.ai').last.text_content()
       assert not errors,errors
-      print('PASS: actual main 41fda1b v1 -> v4 update; facts, tasks, books and string watchlist preserved; all CSS/JS cached; offline reload; 0 page errors')
+      print('PASS: actual main 41fda1b v1 -> v5 update; facts, tasks, books and string watchlist preserved; all CSS/JS cached; offline reload; 0 page errors')
       b.close()
   finally: server.shutdown()

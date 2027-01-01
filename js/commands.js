@@ -114,10 +114,20 @@ function handleLocalCommand(text) {
   if (value !== null) return `${normalizeText(text)} equals ${value}.`;
   return null;
 }
+/* 'time', 'date' or null. The whole message must be the question: "what time is my belt test" is not. */
+function clockKind(text) {
+  const question=normalizeText(text).toLowerCase().replace(/,/g,' ').replace(/\s+/g,' ').trim()
+    .replace(/^(?:(?:hey|hi|hello|ok|okay|yo|cyn|please|so)\s+)+/,'')
+    .replace(/^(?:(?:can|could|would|will) you (?:please )?(?:tell me|check)|do you know|tell me|check)\s+/,'')
+    .replace(/(?:\s+(?:right now|now|currently|please|cyn|for me))+$/,'');
+  if (/^(?:what time (?:is it|it is)|what's the time|(?:what is )?the time|what the time is|(?:the )?current time|time)$/.test(question)) return 'time';
+  if (/^(?:(?:what(?:'s| is) )?(?:the |today's )?(?:current )?date|what (?:day|date) (?:is it|it is|is)|what(?:'s| is) the day|what the date is)(?: today)?$|^what(?:'s| is) today$/.test(question)) return 'date';
+  return null;
+}
 function clockReply(text) {
-  const lower=normalizeText(text).toLowerCase(), cue=getRandomCue(state.mode), now=new Date();
-  if (/^(?:what time is it|(?:what's|what is|tell me) the time|current time|time)$/.test(lower)) return `${cue} It is ${now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`;
-  if (/^(?:what(?:'s| is) (?:the )?date(?: today)?|what day is it|today's date|date)$/.test(lower)) return `${cue} Today is ${now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})}.`;
+  const kind=clockKind(text), cue=getRandomCue(state.mode), now=new Date();
+  if (kind === 'time') return `${cue} It is ${now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`;
+  if (kind === 'date') return `${cue} Today is ${now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})}.`;
   return null;
 }
 function generateSmartReply(text) {
@@ -131,7 +141,7 @@ function generateSmartReply(text) {
   if (matches.length) return `${cue} Closest offline matches:\n`+matches.map(m => `${m.text} — ${m.nextAction}`).join('\n');
   return `${cue} I don't know that one offline. Say "remember that..." to save a fact, or ask about your lists, time, date, math or a timer.`;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports={normalizeText,explicitTarget,timerSeconds,calculate};
+if (typeof module !== 'undefined' && module.exports) module.exports={clockKind,normalizeText,explicitTarget,timerSeconds,calculate};
     /* Everything Cyn can look things up in, each with the words used to introduce it */
     function memoryEntries() {
       return [

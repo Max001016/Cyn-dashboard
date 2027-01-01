@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {calculate,timerSeconds,explicitTarget,normalizeText}=require('../js/commands.js');
+const {clockKind,calculate,timerSeconds,explicitTarget,normalizeText}=require('../js/commands.js');
 const data=require('../js/data.js');
 const brain=require('../js/brain.js');
 const {buildContents}=require('../js/ai.js');
@@ -11,6 +11,14 @@ for (const input of ['what is 2 + 3 apples','2 + 3 +','2**3','1..2+3','(2+3','2 
   test(`no partial math: ${input}`,() => assert.equal(calculate(input),null));
 for (const [input,want] of [['start a 30 second rest timer',30],['45 second timer',45],['2 minute timer',120],['60s rest',60],['1 hour 2 minutes 3 seconds countdown',3723],['0.5 minute timer',30],['0s timer',null],['9999999999h timer',null],['sometimes I get tired',null],['what time is it',null],['30 seconds ago',null]])
   test(`timer: ${input}`,() => assert.equal(timerSeconds(input),want));
+test('clock questions in everyday wording use the real clock',() => {
+  for (const q of ['what time is it','What time is it?','hey Cyn, what time is it right now?','can you tell me the time please','do you know what time it is','tell me what time it is','what’s the time','whats the time','current time','time'])
+    assert.equal(clockKind(q),'time',q);
+  for (const q of ['what day is it','what day is it today?','what is the date','what\'s today\'s date','today\'s date','hey cyn what is the date today','what\'s today','can you tell me what day it is'])
+    assert.equal(clockKind(q),'date',q);
+  for (const q of ['what time is my belt test','what time is it in Tokyo','time flies','what is time','what day is my exam','date night ideas','hey cyn','now','tell me a joke','what\'s today\'s plan'])
+    assert.equal(clockKind(q),null,q);
+});
 test('target uses words, not party substrings or show verbs',() => {
   assert.equal(explicitTarget('party hats'),null);
   assert.equal(explicitTarget('show my tasks'),'planning');
