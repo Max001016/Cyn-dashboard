@@ -1,7 +1,7 @@
 // Run with: node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseMemoryCommand, bestMatches } = require('../brain.js');
+const { parseMemoryCommand, bestMatches } = require('../js/brain.js');
 
 const facts = ['my belt test is on June 5', 'my knee brace is in the blue bag', "my sister's birthday is March 3"]
   .map((text) => ({ text }));

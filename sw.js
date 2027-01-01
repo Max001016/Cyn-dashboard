@@ -2,9 +2,9 @@
    Pages and scripts: newest version when online, saved copy when offline.
    Images: saved copy first. If you replace an image but keep its name, bump VERSION. */
 const PREFIX = 'cyn-dashboard-';
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = PREFIX + VERSION;
-const SHELL = ['./', 'index.html', 'brain.js'];
+const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/ai.js', 'js/app.js', 'js/mascot.js', 'js/boot.js'];
 const NETWORK_WAIT_MS = 4000;
 
 self.addEventListener('install', (event) => {
