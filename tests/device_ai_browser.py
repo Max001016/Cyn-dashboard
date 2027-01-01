@@ -62,7 +62,14 @@ try:
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     # Chat uses the model, with related facts; commands and exact answers do not.
     ask('remember that my dog is Zorro')
-    assert ask('gift ideas for my dog').endswith('. Hello from the model')
+    # Now and then a creepy aside follows the model's reply. It is shown, but never sent back to the model.
+    had=lambda: page.evaluate("CynPersona.asides.find(line=>state.chats.at(-1).text.endsWith(line))||''")
+    for n in range(40):
+      ask(f'gift ideas for my dog {n}');line=had()
+      if line: break
+    assert line and line in page.locator('.msg.ai').last.text_content()
+    ask('more gift ideas for my dog');assert line not in str(page.evaluate('window.lastMessages'))
+    assert page.evaluate('t=>CynPersona.withoutAside(t)',ask('gift ideas for my dog')).endswith('. Hello from the model')
     sent=page.evaluate('window.lastMessages');assert 'Zorro' in sent[0]['content'] and sent[1]['role']=='user' and sent[-1]['content']=='gift ideas for my dog'
     page.evaluate('window.lastMessages=null')
     for text,want in [('2 + 3 * 4','14'),('add milk to tasks','milk'),('what time is it','It is'),('hey Cyn, what time is it right now?','It is'),('what is my dog','Zorro')]: assert want in ask(text),text

@@ -160,7 +160,7 @@ function buildDeviceMessages(chats,facts,mood='') {
   const recent=[];
   let room=2400; // characters, to stay inside the model's 2048-token window
   for (const message of chats.filter(chat => !chat.greeting).slice(-8).reverse()) {
-    const content=(message.role === 'ai' ? persona.bare(message.text) : message.text).slice(0,recent.length ? 500 : 2000);
+    const content=(message.role === 'ai' ? persona.withoutAside(persona.bare(message.text)) : message.text).slice(0,recent.length ? 500 : 2000);
     if (recent.length && content.length > room) break;
     room-=content.length;
     recent.unshift({role:message.role === 'ai' ? 'assistant' : 'user',content});

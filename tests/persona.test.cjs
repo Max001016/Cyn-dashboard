@@ -44,19 +44,32 @@ test('speech uses a modest system-voice adjustment, not an actor recording',() =
 });
 const everyList=() => [...persona.kinds.map(k => typeof k[2] === 'function' ? k[2]() : k[2]).filter(list => list.length),
   ...[...persona.first,...persona.talk].map(row => row[2]).filter(Array.isArray),...Object.values(persona.hellos),...Object.values(persona.chatter),persona.gone];
-test('every list has more sweet lines than creepy ones, and comfort is never creepy',() => {
+test('no list has more creepy lines than sweet ones, and comfort is never creepy',() => {
   for (const list of everyList()) {
     const creepy=list.filter(persona.isCreepy).length;
-    assert.ok(list.length-creepy > creepy,String(list[0]));assert.equal(new Set(list).size,list.length);
+    assert.ok(list.length-creepy >= creepy,String(list[0]));assert.equal(new Set(list).size,list.length);
   }
   for (const row of [...persona.first,...persona.talk]) if (row[3] === 'gentle') assert.ok(!row[2].some(persona.isCreepy),row[2][0]);
   assert.ok(!persona.chatter.gentle.some(persona.isCreepy));
 });
-test('creepy lines are rare, spread out, and do still happen',() => {
-  const lists=everyList().filter(list => list.some(persona.isCreepy));let count=0,since=3;
-  for (let i=0;i<6000;i++) {
-    if (!persona.isCreepy(persona.sayLine(lists[i%lists.length]))) { since++;continue; }
-    assert.ok(since >= 3 || count === 0,'at least three other lines in between');since=0;count++;
+test('about one line in three is creepy, never two in a row',() => {
+  const lists=everyList().filter(list => list.some(persona.isCreepy));let count=0,before=false;
+  for (let i=0;i<12000;i++) {
+    const creepy=persona.isCreepy(persona.sayLine(lists[i%lists.length]));
+    assert.ok(!(creepy && before),'two in a row');before=creepy;if (creepy) count++;
   }
-  assert.ok(count > 6000*0.11 && count < 6000*0.21,String(count));
+  assert.ok(count > 12000*0.30 && count < 12000*0.37,String(count));
+});
+test('phone AI replies get a creepy aside one time in three, never on a heavy subject or in its memory',() => {
+  let count=0;
+  for (let i=0;i<12000;i++) if (persona.aside('What is a black hole?','A very heavy star, master.','')) count++;
+  assert.ok(count > 12000*0.30 && count < 12000*0.37,String(count));
+  for (let i=0;i<200;i++) {
+    assert.equal(persona.aside('My grandma died','Oh no, master.',''),'');
+    assert.equal(persona.aside('I got bullied today','That is not right, master.',''),'');
+    assert.equal(persona.aside('Guess what','I am sorry, master.',''),'');
+    assert.equal(persona.aside('Guess what','What is it?','gentle'),'');
+  }
+  for (const line of persona.asides) assert.equal(persona.withoutAside(`It is a star. ${line}`),'It is a star.');
+  assert.equal(persona.withoutAside('It is a star.'),'It is a star.');
 });
