@@ -155,11 +155,11 @@ const DeviceAI=typeof document === "undefined" ? null : (() => {
 function plainText(text) { return text.replace(/\*\*|__|^#{1,6}\s+/gm,'').trimStart(); }
 
 /* What the model sees: who it is, saved facts that share a word with the question, recent chat. */
-function buildDeviceMessages(chats,facts) {
+function buildDeviceMessages(chats,facts,mood='') {
   const persona=typeof CynPersona !== 'undefined' ? CynPersona : require('./persona.js');
   const recent=[];
   let room=2400; // characters, to stay inside the model's 2048-token window
-  for (const message of chats.slice(-8).reverse()) {
+  for (const message of chats.filter(chat => !chat.greeting).slice(-8).reverse()) {
     const content=(message.role === 'ai' ? persona.bare(message.text) : message.text).slice(0,recent.length ? 500 : 2000);
     if (recent.length && content.length > room) break;
     room-=content.length;
@@ -167,7 +167,7 @@ function buildDeviceMessages(chats,facts) {
   }
   while (recent.length && recent[0].role !== 'user') recent.shift();
   const related=facts.slice(0,6).map(fact => `- ${fact.slice(0,200)}`);
-  const system=[persona.smallInstruction,related.length ? `The user told you about themselves:\n${related.join('\n')}` : ''].filter(Boolean).join('\n');
+  const system=[persona.smallInstruction,mood,related.length ? `The user told you about themselves:\n${related.join('\n')}` : ''].filter(Boolean).join('\n');
   const examples=persona.examples.flatMap(([user,assistant]) => [{role:'user',content:user},{role:'assistant',content:assistant}]);
   return [{role:'system',content:system},...examples,...recent];
 }

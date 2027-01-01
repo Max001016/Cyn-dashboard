@@ -13,6 +13,7 @@
     const repaired = repairWatchlist(state.watchlist);
     if (JSON.stringify(repaired) !== JSON.stringify(state.watchlist)) { state.watchlist = repaired; saveState(); }
     initUI();
+    CynMoods.start();
 
     showStorageWarnings();
     if ('serviceWorker' in navigator) {

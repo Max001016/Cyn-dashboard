@@ -1,6 +1,8 @@
     function applyTheme() {
       document.body.classList.remove('theme-drone', 'theme-cyan', 'theme-violet');
-      if (state.mode !== 'night') {
+      const night = state.mode === 'night' || CynMoods.dimmed();
+      document.body.classList.toggle('night-mode', night);
+      if (!night) {
         const t = THEMES[themeIdx % THEMES.length];
         document.body.classList.add(t.id);
         document.getElementById('theme-btn').textContent = `Theme: ${t.label}`;
@@ -12,6 +14,7 @@
     function cycleTheme() {
       themeIdx = (themeIdx + 1) % THEMES.length;
       CynData.setRaw('jarvis_theme_idx', String(themeIdx));
+      CynMoods.lightsOn();
       if (state.mode === 'night') setMode('base');
       applyTheme();
     }
@@ -33,7 +36,7 @@
 
     function setMode(mode, btn) {
       state.mode = mode;
-      document.body.classList.toggle('night-mode', mode === 'night');
+      CynMoods.modeChosen(mode);
       applyTheme();
       updateModeBackground(mode);
       document.getElementById('mode-title').textContent = MODE_TITLES[mode] || 'Base Mode';

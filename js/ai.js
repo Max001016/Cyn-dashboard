@@ -15,6 +15,7 @@ function buildContents(chats,image) {
   return contents;
 }
 async function askRealAI(text,image) {
+  // That he felt unwell was said in a local chat, so that mood is never passed on.
   // Only explicit Gemini turns can become cloud context. Untagged legacy, built-in
   // and on-device turns stay local, including after reload or backup import.
   const current=state.chats.at(-1);
@@ -24,7 +25,7 @@ async function askRealAI(text,image) {
     const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent?key=${encodeURIComponent(apiKey.trim())}`,{
       method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
       body:JSON.stringify({
-        systemInstruction:{parts:[{text:`${CynPersona.instruction} You are in ${MODE_TITLES[state.mode]}. Give clear answers and practical next steps. If the user asks to add something to a list, append the appropriate action tag: [ADD_WATCHLIST: Title], [ADD_TASK: Task], or [ADD_MATERIAL: Material]. These actions only add entries; never use them to remove or replace saved items.`}]},
+        systemInstruction:{parts:[{text:`${CynPersona.instruction} ${CynPersona.moodHint(CynMoods.mood() === 'happy' ? 'happy' : '',CynPersona.partOfDay(new Date().getHours()))} You are in ${MODE_TITLES[state.mode]}. Give clear answers and practical next steps. If the user asks to add something to a list, append the appropriate action tag: [ADD_WATCHLIST: Title], [ADD_TASK: Task], or [ADD_MATERIAL: Material]. These actions only add entries; never use them to remove or replace saved items.`}]},
         contents:buildContents(state.chats,image)
       })
     });
@@ -48,7 +49,7 @@ async function answerOffline(text) {
   const facts=CynBrain.bestMatches(text,state.facts,0).map(fact => fact.text);
   const action=CynPersona.action(),inCharacter=answer => `${action} ${CynPersona.bare(answer)}`;
   showPendingReply(`${action} Thinking on this device…`);
-  try { return {text:inCharacter(await DeviceAI.ask(buildDeviceMessages(state.chats,facts),answer => showPendingReply(inCharacter(answer)))),cloud:false}; }
+  try { return {text:inCharacter(await DeviceAI.ask(buildDeviceMessages(state.chats,facts,CynPersona.moodHint(CynMoods.mood(),'')),answer => showPendingReply(inCharacter(answer)))),cloud:false}; }
   catch (err) {
     if (DeviceAI.stopped(err)) return 'Slow blink. I stopped. You can ask me again.';
     return `${generateSmartReply(text)}\n(The on-device AI could not answer: ${err.message}.)`;
@@ -100,7 +101,8 @@ async function sendMessage() {
   sending=true;
   try {
     closeMic();
-    const lookup=CynLookup.lookupRequest(text,lastQuestion());
+    CynMoods.notice(text);
+    const lookup=CynPersona.isSerious(text) ? null : CynLookup.lookupRequest(text,lastQuestion());
     if (!lookup) autoDetectMode(text);
     state.chats.push({role:'user',text});input.value='';saveState();renderChats();
     if (lookup) {
@@ -108,7 +110,7 @@ async function sendMessage() {
       appendReply(await CynLookup.answer(lookup));
       return;
     }
-    const local=handleLocalCommand(text);
+    const local=CynPersona.firstReply(text) || handleLocalCommand(text);
     // The local model takes priority over the optional cloud key. Never silently
     // send a failed local-model prompt to Google.
     appendReply(local || (DeviceAI.ready() ? await answerOffline(text) : apiKey ? clockReply(text) || recallFromMemory(text,1) || await askRealAI(text) : await answerOffline(text)));
