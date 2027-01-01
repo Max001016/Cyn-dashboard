@@ -48,6 +48,8 @@ try:
       page.wait_for_function('sending === false')
       assert page.locator('.pending').count()==0
       return page.locator('.msg.ai').last.text_content()
+    # About one reply in three gets a creepy aside after the model's words, so look past it.
+    def answered(text): return page.evaluate('t=>CynPersona.withoutAside(t)',ask(text)).endswith('. Hello from the model')
     # Not downloaded: the built-in replies, exactly as before.
     assert "don't know that one offline" in ask('zzz qqq')
     # Failure and Stop both leave a working Download button.
@@ -69,7 +71,7 @@ try:
       if line: break
     assert line and line in page.locator('.msg.ai').last.text_content()
     ask('more gift ideas for my dog');assert line not in str(page.evaluate('window.lastMessages'))
-    assert page.evaluate('t=>CynPersona.withoutAside(t)',ask('gift ideas for my dog')).endswith('. Hello from the model')
+    assert answered('gift ideas for my dog')
     sent=page.evaluate('window.lastMessages');assert 'Zorro' in sent[0]['content'] and sent[1]['role']=='user' and sent[-1]['content']=='gift ideas for my dog'
     page.evaluate('window.lastMessages=null')
     for text,want in [('2 + 3 * 4','14'),('add milk to tasks','milk'),('what time is it','It is'),('hey Cyn, what time is it right now?','It is'),('what is my dog','Zorro')]: assert want in ask(text),text
@@ -88,7 +90,7 @@ try:
     assert "don't know" in ask('zzz qqq') and page.evaluate("JSON.parse(localStorage.fake_models).length")==1
     page.reload();assert 'Off. Cached' in status.text_content()
     page.locator('#device-ai-toggle').click()
-    assert ask('zzz qqq').endswith('. Hello from the model')
+    assert answered('zzz qqq')
     # Stop during a reply settles the send, never sends to Google and never saves a partial reply.
     page.evaluate("window.generateDelay=1000;apiKey='fixture'")
     page.locator('#chat-input').fill('a very slow story');page.locator('#chat-input').press('Enter')
@@ -106,11 +108,11 @@ try:
     assert 'off' in status.text_content() and main.text_content()=='Try Again'
     page.reload();assert 'interrupted' in status.text_content()
     page.evaluate('window.failLoad=false');assert "don't know" in ask('zzz qqq')
-    main.click();assert ask('hello there friend').endswith('. Hello from the model')
+    main.click();assert answered('hello there friend')
     # A page the browser killed mid-answer must not crash again on the next message.
     page.evaluate("localStorage.setItem('jarvis_device_ai_busy','1')")
     page.reload();assert 'interrupted' in status.text_content() and "don't know" in ask('zzz qqq')
-    main.click();assert ask('zzz qqq').endswith('. Hello from the model')
+    main.click();assert answered('zzz qqq')
     # Cancellation while the model is allocating also settles safely.
     base_button=page.get_by_role('button',name='Base',exact=True);base_button.click()
     page.locator('#device-ai-toggle').click();page.locator('#device-ai-toggle').click()
