@@ -169,6 +169,22 @@ function asksToStartTimer(text) {
   return timerSeconds(text) !== null && /\b(?:timer|countdown)\b/i.test(text) && !explicitTarget(text)
     && /^(?:(?:please|can you|could you|hey|cyn|no|ok|okay)[,\s]+)*(?:i (?:have to|need to|gotta|must) (?:set|start|run|do|make|have|get)\b|(?:put|throw|stick)\b)/i.test(normalizeText(text));
 }
+/* 'stop', 'left' or null, for a timer that is already running. */
+function timerRequest(text) {
+  const clean=normalizeText(text).toLowerCase().replace(/^(?:(?:please|can you|could you|hey|cyn|ok|okay|no)[,\s]+)+/,'').replace(/[,\s]+(?:please|cyn|now|right now)$/,'');
+  if (/^(?:stop|cancel|end|clear|reset|delete|remove|turn off|kill) (?:the |my |that |this )?(?:rest )?(?:timer|countdown)$/.test(clean)) return 'stop';
+  if (/^(?:how (?:much time|long|many (?:minutes|seconds))(?: is| are|'s)? (?:left|remaining)|how (?:much time|long|many (?:minutes|seconds)) (?:do i have )?left|(?:how much )?time left|(?:check|show)(?: me)? (?:the |my )?timer)(?: (?:on|for|in) (?:the |my )?(?:timer|countdown))?$/.test(clean)) return 'left';
+  return null;
+}
+function stopTimerReply() {
+  if (!restDeadline) return 'There is no timer running.';
+  stopRestTimer();
+  return 'I stopped the timer.';
+}
+function timeLeftReply() {
+  const left=Math.ceil((restDeadline-Date.now())/1000);
+  return restDeadline && left > 0 ? `Your timer has ${spellDuration(left)} left.` : 'There is no timer running.';
+}
 /* Recursive descent, never eval: entire expression with normal precedence or no answer. */
 function calculate(raw) {
   const expr=normalizeText(raw).toLowerCase().replace(/^(?:what is|what's|calculate|solve)\s+/,'').replace(/[x×]/g,'*').replace(/÷/g,'/');
@@ -187,11 +203,13 @@ function calculate(raw) {
   }
   function product() { let v=atom(); while (['*','/'].includes(tokens[i])) { const op=tokens[i++],n=atom(); v=op === '*' ? v*n : v/n; } return v; }
   function sum() { let v=product(); while (['+','-'].includes(tokens[i])) { const op=tokens[i++],n=product(); v=op === '+' ? v+n : v-n; } return v; }
-  try { const value=sum(); return i === tokens.length ? Number.isFinite(value) ? String(value) : 'undefined (division by zero or overflow)' : null; } catch (_) { return null; }
+  try { const value=sum(); return i === tokens.length ? Number.isFinite(value) ? String(Number(value.toPrecision(15))) : 'undefined (division by zero or overflow)' : null; } catch (_) { return null; }
 }
 function handleLocalCommand(text) {
   const memory=handleMemoryCommand(text);
   if (memory) return memory;
+  const timer=timerRequest(text);
+  if (timer) return timer === 'stop' ? stopTimerReply() : timeLeftReply();
   const list=asksToStartTimer(text) ? null : handleListAndModePhrases(text);
   if (list) return list;
   const seconds=timerSeconds(text);
@@ -240,7 +258,7 @@ function generateSmartReply(text) {
   if (matches.length) return `${cue} Closest offline matches:\n`+matches.map(m => `${m.text} — ${m.nextAction}`).join('\n')+'\nNot that? Say "look it up" and I will search Wikipedia.';
   return `${cue} I don't know that one offline. Say "look it up" and I will search Wikipedia. Or say "remember that..." to save a fact, or ask about your lists, time, date, math or a timer.`;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports={trailingAdd,listNamed,repairWatchlist,clockKind,asksToStartTimer,spellDuration,normalizeText,explicitTarget,timerSeconds,calculate};
+if (typeof module !== 'undefined' && module.exports) module.exports={timerRequest,trailingAdd,listNamed,repairWatchlist,clockKind,asksToStartTimer,spellDuration,normalizeText,explicitTarget,timerSeconds,calculate};
     /* Everything Cyn can look things up in, each with the words used to introduce it */
     function memoryEntries() {
       return [

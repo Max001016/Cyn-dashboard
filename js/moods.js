@@ -90,8 +90,9 @@
 
   /* Her small speech bubble. It is silent, taps pass through it, and any tap closes it. */
   const bubble=document.getElementById('cyn-bubble');
-  function say(text) {
-    if (memory.quiet || sprite.style.display === 'none') return;
+  /* `asked`: he asked for this one (a timer), so "be quiet" does not hide it. */
+  function say(text,asked=false) {
+    if (memory.quiet && !asked || sprite.style.display === 'none') return;
     bubble.textContent=text;
     bubble.classList.add('shown');
     applySpritePosition();

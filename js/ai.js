@@ -49,7 +49,10 @@ async function answerOffline(text) {
   const facts=CynBrain.bestMatches(text,state.facts,0).map(fact => fact.text);
   const action=CynPersona.action(),inCharacter=answer => `${action} ${CynPersona.bare(answer)}`;
   showPendingReply(`${action} Thinking on this device…`);
-  try { return {text:inCharacter(await DeviceAI.ask(buildDeviceMessages(state.chats,facts,CynPersona.moodHint(CynMoods.mood(),'')),answer => showPendingReply(inCharacter(answer)))),cloud:false}; }
+  try {
+    const mood=CynMoods.mood(),answer=await DeviceAI.ask(buildDeviceMessages(state.chats,facts,CynPersona.moodHint(mood,''),DeviceAI.room()),part => showPendingReply(inCharacter(part)));
+    return {text:`${inCharacter(answer)} ${CynPersona.aside(text,answer,mood)}`.trim(),cloud:false};
+  }
   catch (err) {
     if (DeviceAI.stopped(err)) return 'Slow blink. I stopped. You can ask me again.';
     return `${generateSmartReply(text)}\n(The on-device AI could not answer: ${err.message}.)`;
@@ -99,6 +102,7 @@ async function sendMessage() {
   const input=document.getElementById('chat-input'),text=input.value.trim();
   if (!text || sending) return;
   sending=true;
+  unlockSound();unlockVoice(); // still inside his tap, which is the only time an iPhone allows it
   try {
     closeMic();
     CynMoods.notice(text);

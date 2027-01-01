@@ -42,3 +42,40 @@ test('Gemini keeps original wording and honest limits',() => {
 test('speech uses a modest system-voice adjustment, not an actor recording',() => {
   assert.equal(persona.voice.pitch,1.1);assert.equal(persona.voice.rate,0.83);
 });
+const everyList=() => [...persona.kinds.map(k => typeof k[2] === 'function' ? k[2]() : k[2]).filter(list => list.length),
+  ...[...persona.first,...persona.talk].map(row => row[2]).filter(Array.isArray),...Object.values(persona.hellos),...Object.values(persona.chatter),persona.gone];
+test('no list has more creepy lines than sweet ones, and comfort is never creepy',() => {
+  for (const list of everyList()) {
+    const creepy=list.filter(persona.isCreepy).length;
+    assert.ok(list.length-creepy >= creepy,String(list[0]));assert.equal(new Set(list).size,list.length);
+  }
+  for (const row of [...persona.first,...persona.talk]) if (row[3] === 'gentle') assert.ok(!row[2].some(persona.isCreepy),row[2][0]);
+  assert.ok(!persona.chatter.gentle.some(persona.isCreepy));
+});
+test('about one line in three is creepy, never two in a row',() => {
+  const lists=everyList().filter(list => list.some(persona.isCreepy));let count=0,before=false;
+  for (let i=0;i<12000;i++) {
+    const creepy=persona.isCreepy(persona.sayLine(lists[i%lists.length]));
+    assert.ok(!(creepy && before),'two in a row');before=creepy;if (creepy) count++;
+  }
+  assert.ok(count > 12000*0.30 && count < 12000*0.37,String(count));
+});
+test('phone AI replies get a creepy aside one time in three, never on a heavy subject or in its memory',() => {
+  let count=0;
+  for (let i=0;i<12000;i++) if (persona.aside('What is a black hole?','A very heavy star, master.','')) count++;
+  assert.ok(count > 12000*0.30 && count < 12000*0.37,String(count));
+  for (let i=0;i<200;i++) {
+    assert.equal(persona.aside('My grandma died','Oh no, master.',''),'');
+    assert.equal(persona.aside('I got bullied today','That is not right, master.',''),'');
+    assert.equal(persona.aside('Guess what','I am sorry, master.',''),'');
+    assert.equal(persona.aside('Guess what','What is it?','gentle'),'');
+  }
+  for (const line of persona.asides) assert.equal(persona.withoutAside(`It is a star. ${line}`),'It is a star.');
+  assert.equal(persona.withoutAside('It is a star.'),'It is a star.');
+});
+
+test('does not repeat a recent line while it still has others',() => {
+  const lines=['a1','a2','a3','a4'];
+  for (let round=0;round<200;round++) assert.equal(new Set([0,1,2].map(() => persona.sayLine(lines))).size,3);
+  assert.equal(persona.sayLine(['only']),'only');assert.equal(persona.sayLine(['only']),'only');
+});

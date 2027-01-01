@@ -1,5 +1,6 @@
     function initUI() {
       applyTheme();
+      showAutoMode();
       updateModeBackground(state.mode);
       renderChats();
       renderList('tasks', 'task-list');
@@ -9,11 +10,16 @@
       renderTrainingLogs();
       renderOfflineIndex();
       DeviceAI.render();
+      loadVoices();
+      CynVoice.render();
     }
     const repaired = repairWatchlist(state.watchlist);
     if (JSON.stringify(repaired) !== JSON.stringify(state.watchlist)) { state.watchlist = repaired; saveState(); }
+    CynDevices.show();
     initUI();
     CynMoods.start();
+    resumeRestTimer();
+    CynVoice.check();
 
     showStorageWarnings();
     if ('serviceWorker' in navigator) {

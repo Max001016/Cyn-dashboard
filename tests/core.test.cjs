@@ -5,7 +5,7 @@ const data=require('../js/data.js');
 const brain=require('../js/brain.js');
 const {buildContents}=require('../js/ai.js');
 
-for (const [input,want] of Object.entries({'2 + 3 * 4':'14','10 - 4':'6','what is 5x5':'25','(2+3)*4':'20','-2 * 3':'-6','2 / 0':'undefined (division by zero or overflow)','0.1 + 0.2':'0.30000000000000004'}))
+for (const [input,want] of Object.entries({'2 + 3 * 4':'14','10 - 4':'6','what is 5x5':'25','(2+3)*4':'20','-2 * 3':'-6','2 / 0':'undefined (division by zero or overflow)','0.1 + 0.2':'0.3'}))
   test(`math: ${input}`,() => assert.equal(calculate(input),want));
 for (const input of ['what is 2 + 3 apples','2 + 3 +','2**3','1..2+3','(2+3','2 3 + 4','today 2 + 3','this is a hypothesis'])
   test(`no partial math: ${input}`,() => assert.equal(calculate(input),null));
