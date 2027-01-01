@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {clockKind,calculate,timerSeconds,explicitTarget,normalizeText}=require('../js/commands.js');
+const {clockKind,asksToStartTimer,spellDuration,calculate,timerSeconds,explicitTarget,normalizeText}=require('../js/commands.js');
 const data=require('../js/data.js');
 const brain=require('../js/brain.js');
 const {buildContents}=require('../js/ai.js');
@@ -11,6 +11,28 @@ for (const input of ['what is 2 + 3 apples','2 + 3 +','2**3','1..2+3','(2+3','2 
   test(`no partial math: ${input}`,() => assert.equal(calculate(input),null));
 for (const [input,want] of [['start a 30 second rest timer',30],['45 second timer',45],['2 minute timer',120],['60s rest',60],['1 hour 2 minutes 3 seconds countdown',3723],['0.5 minute timer',30],['0s timer',null],['9999999999h timer',null],['sometimes I get tired',null],['what time is it',null],['30 seconds ago',null]])
   test(`timer: ${input}`,() => assert.equal(timerSeconds(input),want));
+for (const [input,want] of [
+  ['do a one minute and 30 second timer',90],
+  ['No, I need a one minute and 30-second timer, one that lasts a minute and 30 seconds.',90],
+  ['No, I want a timer that is a minute 30 seconds, about 90 seconds in total',90],
+  ['timer for a minute and thirty seconds',90],['set a minute and a half timer',90],['one and a half minute timer',90],
+  ['1:30 timer',90],['one minute thirty timer',90],['1m30s timer',90],['a one-minute-thirty-second timer',90],['start a minute timer',60],
+  ['minute and 30 second timer',90],['twenty-five minute timer',1500],['half an hour timer',1800],['timer for an hour and a half',5400],['timer for half a minute',30],
+  ['one minute timer and 30 seconds',90],['ninety second timer',90],['a hundred and twenty second timer',120],['two hours and five minutes timer',7500],
+  ['set a timer, not 30 seconds, 90 seconds',90],['30 second timer, no, I meant 2 minutes',120],['start a 90 second timer for my 10 minute workout',90],
+  ['two and a half hour timer',9000],['1.5 minute timer',90],['10 minute 30 second timer',630],['5 minute timer and a 10 minute timer',300],['rest for 2 minutes',120],['start a timer',null],['start a second timer',null],['my timer is for one of them',null]])
+  test(`spoken timer: ${input}`,() => assert.equal(timerSeconds(input),want));
+test('a timer request is not saved as a list item, but a list item stays one',() => {
+  for (const q of ['I need to set a one minute and 30 second timer','put on a 5 minute timer','no, I need to start a 90 second timer']) assert.equal(asksToStartTimer(q),true,q);
+  for (const q of ['add 5 minute timer to my materials','I need to buy a 5 minute timer','log bench press with 90 second rest','put a 5 minute timer on my shopping list']) assert.equal(asksToStartTimer(q),false,q);
+  assert.deepEqual([90,60,3723,45].map(spellDuration),['1 minute 30 seconds','1 minute','1 hour 2 minutes 3 seconds','45 seconds']);
+});
+test('clock questions with words around them still use the real clock',() => {
+  for (const q of ['what is the current time','what\'s the current time?','Hi Cyn. What time is it?','no, what time is it','I asked what time it is','can I ask what time it is','I want to know what time it is right now','what time is it here','do you have the time','what time is it today'])
+    assert.equal(clockKind(q),'time',q);
+  for (const q of ['what is the date and time','what time is it? what day is it?']) assert.equal(clockKind(q),'both',q);
+  for (const q of ['what is the current time in Japan','what time is it in Tokyo right now','what is the time limit','what time is it when it is noon here in Paris','I had the time of my life']) assert.equal(clockKind(q),null,q);
+});
 test('clock questions in everyday wording use the real clock',() => {
   for (const q of ['what time is it','What time is it?','hey Cyn, what time is it right now?','can you tell me the time please','do you know what time it is','tell me what time it is','what’s the time','whats the time','current time','time'])
     assert.equal(clockKind(q),'time',q);

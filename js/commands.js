@@ -71,13 +71,54 @@ function handleListAndModePhrases(rawText) {
   if (target && /^(?:check|show|list|read|view|what(?:'s| is| are)? (?:on|in)|did i save|is there anything on)\b/i.test(text)) return listReply(target,text);
   return null;
 }
+/* Spoken numbers to digits, so "twenty-five" and "a minute and a half" read like typed ones. */
+const NUMBER_WORDS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+function spokenNumbers(text) {
+  const words=Object.keys(NUMBER_WORDS).join('|');
+  return text.toLowerCase().replace(/[\u2010-\u2015-]/g,' ').replace(/(\d)([a-z])/g,'$1 $2').replace(/([a-z])(\d)/g,'$1 $2')
+    .replace(new RegExp(`\\b(${words})\\b`,'g'),word => NUMBER_WORDS[word])
+    .replace(/\b([2-9]0) ([1-9])\b(?!\.)/g,(_,tens,ones) => Number(tens)+Number(ones))
+    .replace(/\b(?:(\d)|an?) hundred(?: (?:and )?(\d{1,2})\b)?/g,(_,hundreds,rest) => Number(hundreds || 1)*100+Number(rest || 0));
+}
+/* Every duration in the text, in seconds. Neighbouring units add up ("a minute and 30 seconds"
+   is 90); a unit that repeats starts a new duration ("..., about 90 seconds in total"). */
+function durations(text) {
+  const clean=spokenNumbers(text)
+    .replace(/\b(\d{1,2}):([0-5]\d)(?::([0-5]\d))?\b/g,(_,a,b,c) => c ? `${a} hours ${b} minutes ${c} seconds` : `${a} minutes ${b} seconds`)
+    .replace(/\b(\d+) and a half (hours?|minutes?|mins?|seconds?)\b/g,'$1.5 $2')
+    .replace(/\b(?:an? )?half (?:an? )?(hour|minute)\b/g,'0.5 $1')
+    .replace(/\b(?:(\d+)|an?) (hour|minute)s? and a half\b/g,(_,n,unit) => `${n || 1}.5 ${unit}`)
+    .replace(/(^|[^\d.\s]\s*|\s)an? (hour|minute)\b/g,'$1 1 $2')
+    .replace(/(^|[a-z,] *)(minute)( (?:and )?\d+ sec|\s+(?:timer|countdown))/g,(all,before,unit,after) => /\d\s*$/.test(before) ? all : `${before} 1 ${unit}${after}`)
+    .replace(/\b(\d+ (?:minutes?|mins?|m)) (?:and )?(\d{1,2})(?= (?:timer|countdown|rest)\b|\s*$)/g,'$1 $2 seconds');
+  const found=[];
+  for (const m of clean.matchAll(/(\d+(?:\.\d+)?|\.\d+)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\b/g)) {
+    const unit=/^h/.test(m[2]) ? 3600 : /^m/.test(m[2]) ? 60 : 1, last=found[found.length-1];
+    const gap=last ? clean.slice(last.end,m.index) : '', end=m.index+m[0].length;
+    const joined=last && !last.units.includes(unit) && (/^[\s,]*(?:(?:timer )?(?:and|plus)\s+)?$/.test(gap));
+    if (joined) { last.seconds+=Number(m[1])*unit; last.units.push(unit); last.end=end; }
+    else found.push({seconds:Number(m[1])*unit,units:[unit],gap:last ? gap : clean.slice(0,m.index),end});
+  }
+  return found;
+}
 function timerSeconds(text) {
   const clean=normalizeText(text).toLowerCase();
   if (!/\b(?:timer|rest|countdown)\b/.test(clean)) return null;
-  const units=[...clean.matchAll(/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\b/g)];
-  if (!units.length) return null;
-  const seconds=units.reduce((sum,m) => sum+Number(m[1])*(/^h/.test(m[2]) ? 3600 : /^m/.test(m[2]) ? 60 : 1),0);
+  // "not 30 seconds, 90 seconds": skip what was refused, and let a correction replace the first.
+  const wanted=durations(clean).filter(d => !/\bnot (?:for )?(?:an? )?\s*$/.test(d.gap));
+  if (!wanted.length) return null;
+  const corrected=wanted.slice(1).reverse().find(d => /\b(?:i (?:mean|meant|said|want|wanted|need)|instead|actually|sorry|make it|make that)\b|\bno,/.test(d.gap));
+  const {seconds}=corrected || wanted[0];
   return seconds > 0 && seconds <= 86400 ? Math.max(1,Math.round(seconds)) : null;
+}
+function spellDuration(seconds) {
+  return [[Math.floor(seconds/3600),'hour'],[Math.floor(seconds/60)%60,'minute'],[seconds%60,'second']]
+    .filter(([n]) => n).map(([n,unit]) => `${n} ${unit}${n === 1 ? '' : 's'}`).join(' ');
+}
+/* "I need to set a 5 minute timer" and "put on a 5 minute timer" start one; they are not list items. */
+function asksToStartTimer(text) {
+  return timerSeconds(text) !== null && /\b(?:timer|countdown)\b/i.test(text) && !explicitTarget(text)
+    && /^(?:(?:please|can you|could you|hey|cyn|no|ok|okay)[,\s]+)*(?:i (?:have to|need to|gotta|must) (?:set|start|run|do|make|have|get)\b|(?:put|throw|stick)\b)/i.test(normalizeText(text));
 }
 /* Recursive descent, never eval: entire expression with normal precedence or no answer. */
 function calculate(raw) {
@@ -102,32 +143,41 @@ function calculate(raw) {
 function handleLocalCommand(text) {
   const memory=handleMemoryCommand(text);
   if (memory) return memory;
-  const list=handleListAndModePhrases(text);
+  const list=asksToStartTimer(text) ? null : handleListAndModePhrases(text);
   if (list) return list;
   const seconds=timerSeconds(text);
   if (seconds !== null) {
     startRestTimer(seconds);
     if (state.autoMode) setMode('martialArts');
-    return `Starting a ${seconds} second rest timer.`;
+    return `Starting a timer for ${spellDuration(seconds)}.`;
   }
   const value=calculate(text);
   if (value !== null) return `${normalizeText(text)} equals ${value}.`;
   return null;
 }
-/* 'time', 'date' or null. The whole message must be the question: "what time is my belt test" is not. */
+/* 'time', 'date', 'both' or null. Words may come before the question, but only filler after it:
+   "what time is my belt test" and "what time is it in Tokyo" are not for the phone clock. */
 function clockKind(text) {
-  const question=normalizeText(text).toLowerCase().replace(/,/g,' ').replace(/\s+/g,' ').trim()
-    .replace(/^(?:(?:hey|hi|hello|ok|okay|yo|cyn|please|so)\s+)+/,'')
-    .replace(/^(?:(?:can|could|would|will) you (?:please )?(?:tell me|check)|do you know|tell me|check)\s+/,'')
-    .replace(/(?:\s+(?:right now|now|currently|please|cyn|for me))+$/,'');
-  if (/^(?:what time (?:is it|it is)|what's the time|(?:what is )?the time|what the time is|(?:the )?current time|time)$/.test(question)) return 'time';
-  if (/^(?:(?:what(?:'s| is) )?(?:the |today's )?(?:current )?date|what (?:day|date) (?:is it|it is|is)|what(?:'s| is) the day|what the date is)(?: today)?$|^what(?:'s| is) today$/.test(question)) return 'date';
-  return null;
+  const kinds=text.split(/[.?!;\n]+/).map(sentence => {
+    const question=normalizeText(sentence).toLowerCase().replace(/,/g,' ').replace(/\s+/g,' ').trim()
+      .replace(/^(?:(?:hey|hi|hello|no|ok|okay|yo|cyn|please|so|um|uh|and)\s+)+/,'')
+      .replace(/^(?:(?:can|could|would|will) you (?:please )?(?:tell me|check)|do you know|(?:please )?tell me|check)\s+/,'')
+      .replace(/(?:\s+(?:right now|now|currently|please|cyn|for me|here|at the moment|exactly|again|on my phone|then))+$/,'');
+    const what="(?:what(?:'s| is) )";
+    if (new RegExp(`^${what}?(?:the |today's )?(?:current )?(?:date and (?:the )?time|time and (?:the )?date)$`).test(question)) return 'both';
+    if (/\b(?:what time (?:is it|it is)|what the (?:current )?time is)(?: today)?$/.test(question)
+      || new RegExp(`\\b${what}the (?:current |exact )?time$`).test(question)
+      || /^(?:(?:the )?(?:current |exact )?time|(?:do you )?have the time|what time (?:do )?you (?:have|got)|(?:i (?:want|need|would like|'d like) to |can i )know the time|time check)$/.test(question)) return 'time';
+    if (/^(?:(?:what(?:'s| is) )?(?:the |today's )?(?:current )?date|what (?:day|date) (?:is it|it is|is)|what(?:'s| is) the day|what the date is)(?: today)?$|^what(?:'s| is) today$/.test(question)) return 'date';
+    return null;
+  }).filter(Boolean);
+  return kinds.includes('both') || (kinds.includes('time') && kinds.includes('date')) ? 'both' : kinds[0] || null;
 }
 function clockReply(text) {
   const kind=clockKind(text), cue=getRandomCue(state.mode), now=new Date();
-  if (kind === 'time') return `${cue} It is ${now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`;
-  if (kind === 'date') return `${cue} Today is ${now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})}.`;
+  const time=`It is ${now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`;
+  const date=`Today is ${now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'})}.`;
+  if (kind) return `${cue} ${kind === 'time' ? time : kind === 'date' ? date : `${time} ${date}`}`;
   return null;
 }
 function generateSmartReply(text) {
@@ -141,7 +191,7 @@ function generateSmartReply(text) {
   if (matches.length) return `${cue} Closest offline matches:\n`+matches.map(m => `${m.text} — ${m.nextAction}`).join('\n');
   return `${cue} I don't know that one offline. Say "remember that..." to save a fact, or ask about your lists, time, date, math or a timer.`;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports={clockKind,normalizeText,explicitTarget,timerSeconds,calculate};
+if (typeof module !== 'undefined' && module.exports) module.exports={clockKind,asksToStartTimer,spellDuration,normalizeText,explicitTarget,timerSeconds,calculate};
     /* Everything Cyn can look things up in, each with the words used to introduce it */
     function memoryEntries() {
       return [

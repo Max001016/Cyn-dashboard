@@ -65,7 +65,13 @@ try:
     assert 'tasks:' not in ask('was this good')
     check('45 second timer','45')
     assert page.locator('#timer-display').text_content()=='00:45'
-    check('2 minute timer','120')
+    check('2 minute timer','2 minutes')
+    assert page.locator('#timer-display').text_content() in ['02:00','01:59']
+    for said in ['do a one minute and 30 second timer','No, I need a one minute and 30-second timer, one that lasts a minute and 30 seconds.']:
+        check(said,'1 minute 30 seconds')
+        assert page.locator('#timer-display').text_content() in ['01:30','01:29'],said
+    check('what is the current time','It is')
+    check('2 minute timer','2 minutes')
     assert page.locator('#timer-display').text_content() in ['02:00','01:59']
     check('remember that my dog is Zorro','remember')
     check('what do you know about my dog','Zorro')
