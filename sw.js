@@ -4,7 +4,7 @@
 const PREFIX = 'cyn-dashboard-';
 const VERSION = 'v15';
 const CACHE = PREFIX + VERSION;
-const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/persona.js', 'js/moods.js', 'js/devices.js', 'js/device-ai.js', 'js/lookup.js', 'js/ai.js', 'js/solver.js', 'js/cyn-voice.js', 'js/voice-worker.js', 'js/say.js', 'js/robot-voice.js', 'js/app.js', 'js/voice.js', 'js/mascot.js', 'js/boot.js'];
+const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/hud.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/persona.js', 'js/moods.js', 'js/devices.js', 'js/device-ai.js', 'js/lookup.js', 'js/ai.js', 'js/solver.js', 'js/cyn-voice.js', 'js/voice-worker.js', 'js/say.js', 'js/robot-voice.js', 'js/app.js', 'js/voice.js', 'js/mascot.js', 'js/boot.js'];
 const NETWORK_WAIT_MS = 4000;
 
 self.addEventListener('install', (event) => {

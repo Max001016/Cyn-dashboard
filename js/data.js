@@ -94,7 +94,8 @@ if (typeof window !== 'undefined') {
   var state = {mode:'base',autoMode:CynData.getRaw('jarvis_auto_switch') !== 'off',...CynData.load()};
   var themeIdx = Number(CynData.getRaw('jarvis_theme_idx') || 0);
   if (!Number.isInteger(themeIdx) || themeIdx < 0) themeIdx = 0;
-  var THEMES = [{id:'theme-drone',label:'Drone Yellow'},{id:'theme-cyan',label:'Cyan'},{id:'theme-violet',label:'Violet'}];
+  var THEMES = [{id:'theme-drone',label:'Drone Yellow'},{id:'theme-cyan',label:'Cyan'},{id:'theme-violet',label:'Violet'},
+    {id:'theme-red',label:'Red'},{id:'theme-dark-red',label:'Dark Red'},{id:'theme-neon-red',label:'Neon Red'}]; // his pick is saved as a place in this list: only add at the end
   function showStorageWarnings() {
     document.getElementById('storage-status').textContent = [...new Set(CynData.warnings)].join(' ');
   }

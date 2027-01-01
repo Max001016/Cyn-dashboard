@@ -28,13 +28,13 @@
   <header>
     <div class="mode-bar" id="mode-bar">
       <span class="hud-brand">// CYN OS</span>
-      <button class="active" onclick="setMode('base', this)">Base</button>
-      <button onclick="setMode('night', this)">Night</button>
-      <button onclick="setMode('planning', this)">Planning</button>
-      <button onclick="setMode('engineering', this)">Engineering</button>
-      <button onclick="setMode('library', this)">Library</button>
-      <button onclick="setMode('martialArts', this)">Martial Arts</button>
-      <button onclick="setMode('index', this)">Offline Index</button>
+      <button class="active" data-mode="base" onclick="setMode('base', this)">Base</button>
+      <button data-mode="night" onclick="setMode('night', this)">Night</button>
+      <button data-mode="planning" onclick="setMode('planning', this)">Planning</button>
+      <button data-mode="engineering" onclick="setMode('engineering', this)">Engineering</button>
+      <button data-mode="library" onclick="setMode('library', this)">Library</button>
+      <button data-mode="martialArts" onclick="setMode('martialArts', this)">Martial Arts</button>
+      <button data-mode="index" onclick="setMode('index', this)">Offline Index</button>
     </div>
 
     <div class="btn-row">
@@ -233,6 +233,7 @@
 
   <script src="js/brain.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/hud.js"></script>
   <script src="js/catalog.js"></script>
   <script src="js/commands.js"></script>
   <script src="js/timer.js"></script>

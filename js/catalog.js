@@ -1,6 +1,8 @@
     const SPRITE_BASE_PATH = 'sprites';
     const BG_BASE_PATH = ''; // Files sit at the repo root alongside index.html
 
+    // 'hud' draws each mode's picture (js/hud.js). 'pictures' brings back the image files below.
+    const BACKGROUND_STYLE = 'hud';
     const MODE_BACKGROUNDS = {
       base: `${BG_BASE_PATH}IMG_2344.WEBP`,
       night: `${BG_BASE_PATH}IMG_2341.GIF`,
@@ -17,6 +19,7 @@
     let wantedBackground = '';
     function updateModeBackground(mode) {
       if (!bgStage || !bgMediaImg) return;
+      if (BACKGROUND_STYLE === 'hud') { CynHud.show(mode); return; }
       const src = MODE_BACKGROUNDS[mode] || MODE_BACKGROUNDS.base;
       const probe = new Image();
       wantedBackground = src;
