@@ -174,4 +174,3 @@
       subFrameIdx = (subFrameIdx + 1) % actionFrames.length;
       sprite.src = actionFrames[subFrameIdx];
     }, 220);
-

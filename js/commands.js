@@ -175,4 +175,3 @@ if (typeof module !== 'undefined' && module.exports) module.exports={normalizeTe
       saveState();
       return `${cue} Forgotten: ${hits[0].text}.`;
     }
-
