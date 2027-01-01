@@ -1,8 +1,8 @@
 /* Turns a clear voice into her small robot one: a steadier pitch, smaller mouth, a light metal edge.
-   Max picked the voice by ear (sample C), then asked for less robot and less stutter. Original
+   Max picked the voice by ear (sample C), then asked for less robot and less stutter, then a little of the robot back. Original
    sound effect, no actor's voice. `glitch` is the chance that one sentence sticks, once. */
 (function(root) {
-  const CYN={pitch:280,formant:1.13,expression:0.4,metal:0.2,ring:0.05,ringHz:70,glitch:0.1,slow:1,seed:3};
+  const CYN={pitch:280,formant:1.13,expression:0.25,metal:0.33,ring:0.11,ringHz:70,glitch:0.1,slow:1,seed:3};
   function pitchTrack(x,sr) {
     const hop=Math.round(sr*0.01),win=Math.round(sr*0.03),lo=Math.floor(sr/420),hi=Math.ceil(sr/90),out=[];
     let peak=0;for (const v of x) peak=Math.max(peak,Math.abs(v));
