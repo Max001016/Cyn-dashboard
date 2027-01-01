@@ -40,6 +40,8 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 - `js/timer.js`: deadline-based rest timer.
 - `js/app.js`: lists, mode controls, voice controls and rendering.
 - `js/mascot.js`: original Cyn sprite movement and interaction.
+  She climbs upright, falls, lands once, and now and then stops for her cup or a lie-down.
+  Tap her for the cup, double-tap for the lie-down, drag to move her.
 - `js/boot.js`: UI startup and offline installation.
 - `sw.js`: caches the application shell and original images for offline opening.
 
