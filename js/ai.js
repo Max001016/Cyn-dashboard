@@ -95,6 +95,7 @@ async function sendMessage() {
   if (!text || sending) return;
   sending=true;
   try {
+    closeMic();
     autoDetectMode(text);
     state.chats.push({role:'user',text});input.value='';saveState();renderChats();
     const local=handleLocalCommand(text);

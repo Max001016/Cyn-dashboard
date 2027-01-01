@@ -2,20 +2,57 @@
 function normalizeText(text) {
   return text.trim().replace(/[\u2018\u2019]/g,"'").replace(/\bwhats\b/gi,"what's").replace(/[.!?]+$/,'');
 }
+/* The ways people name a list. Watched, going-to-watch and plain watchlist are one list with three stages. */
+const WATCHED_LIST="(?:(?:i(?:'ve| have)? )?already |have |i(?:'ve| have) )?(?:watched|seen)(?: (?:list|section|category|stuff|shows?|movies?))?|(?:stuff|things|shows|movies) (?:that )?(?:(?:i(?:'ve| have)?|was|were|is) )?(?:already )?(?:watched|seen)(?: list)?";
+const LIST_NAMES=`${WATCHED_LIST}|going to watch(?: list| section)?|to[\\s-]?watch(?: list| section)?|watch[\\s-]*list|libary(?: list)?|library(?: list)?|books?(?: list)?|tasks?|task list|to[\\s-]?do(?: list)?|(?:shopping|grocery|groceries)(?: list)?|materials?|engineering(?: list)?|training log|workout log|martial arts(?: log)?|list|notes`;
+const LIST_SUFFIX=new RegExp(`\\s+(?:to|in|into|on|under|for|from|as)\\s+(?:my\\s+|the\\s+)?(${LIST_NAMES})$`,'i');
+/* "Dune, add it to my watchlist": the words after the name are the request, not part of the name. */
+const TRAILING_ADD=new RegExp(`^(.+?)[\\s,.;:!-]+(?:(?:and|then|please|can you|could you)\\s+)*(?:add|put|save|stick|throw|log|move)(?:\\s+(?:it|that|this|them))?\\s+(?:to|in|into|on|under)\\s+(?:my\\s+|the\\s+)?(${LIST_NAMES})$`,'i');
+function listNamed(name) {
+  const clean=name.toLowerCase();
+  if (new RegExp(`^(?:${WATCHED_LIST})$`).test(clean)) return {target:'watchlist',stage:'Have Watched'};
+  if (/^going to watch/.test(clean)) return {target:'watchlist',stage:'Going to Watch'};
+  if (/^to[\s-]?watch/.test(clean)) return {target:'watchlist',stage:'To Watch'};
+  return {target:explicitTarget(clean)};
+}
+function bareTitle(text) { return text.trim().replace(/^["'\u201c]+(?=.*["'\u201d]$)|["'\u201d]+$/g,'').replace(/[\s,;:-]+$/,'').trim(); }
+/* Splits "NAME, add it to my LIST" into the name and the list, or null when that is not what was said. */
+function trailingAdd(text) {
+  const m=text.match(TRAILING_ADD);
+  if (!m) return null;
+  const item=bareTitle(m[1].replace(/^(?:i (?:want|wanna|need|have|would like) to (?:watch|see|read|buy|get|do)|i wanna (?:watch|see)|i(?:'ve| have)? (?:(?:already|just|finished) )*(?:watched|watching|seen)|add|put|save)\s+/i,''));
+  if (!item || /(?:^|\s)(?:i|you|we|to|should|not|don't|never)$/i.test(item)) return null;
+  if (/^i (?:love|like|think|heard|just|really|saw|have|had|was|should|can|could|don't|will|would|want|need|already)\b/i.test(item)) return null;
+  return {item,...listNamed(m[2])};
+}
+/* Earlier versions saved the request as part of the title. Repairs those entries; leaves every other one alone. */
+function repairWatchlist(entries) {
+  const titles=new Set(entries.filter(e => !trailingAdd(e.title)).map(e => e.title.toLowerCase())), fixed=[];
+  for (const entry of entries) {
+    const said=trailingAdd(entry.title);
+    if (!said || said.target !== 'watchlist') { fixed.push(entry); continue; }
+    if (titles.has(said.item.toLowerCase())) continue;
+    titles.add(said.item.toLowerCase());
+    fixed.push({...entry,title:said.item,stage:said.stage && entry.stage === 'To Watch' ? said.stage : entry.stage});
+  }
+  return fixed;
+}
 function explicitTarget(text) {
   if (/\b(?:books?|reading|pages?)\b/i.test(text)) return 'books';
   if (/\b(?:tasks?|to[\s-]?do|shopping|grocer(?:y|ies)|planning|schedule|errands?)\b/i.test(text)) return 'planning';
   if (/\b(?:materials?|engineering|parts?|supplies)\b/i.test(text)) return 'engineering';
-  if (/\b(?:watch\s*list|movies?|anime|library|libary)\b/i.test(text)) return 'watchlist';
+  if (/\b(?:watch[\s-]*list|(?:already|have) watched|watched (?:list|section)|movies?|anime|library|libary)\b/i.test(text)) return 'watchlist';
   if (/\b(?:martial arts|training|workout|drills?|capoeira)\b/i.test(text)) return 'martialArts';
   return null;
 }
-function applyListMutation(targetMode,itemText) {
-  const cleaned=normalizeText(itemText);
+function applyListMutation(targetMode,itemText,stage) {
+  const cleaned=bareTitle(normalizeText(itemText));
   if (!cleaned) return null;
   if (targetMode === 'library' || targetMode === 'watchlist') {
-    addWatchlistEntry(cleaned,'To Watch');
-    return `Added "${cleaned}" to your Library watchlist (To Watch).`;
+    const known=state.watchlist.find(w => w.title.toLowerCase() === cleaned.toLowerCase());
+    if (known && (!stage || known.stage === stage)) return `"${known.title}" is already on your watchlist (${known.stage}).`;
+    addWatchlistEntry(cleaned,stage || 'To Watch');
+    return known ? `Moved "${known.title}" to ${stage}.` : `Added "${cleaned}" to your Library watchlist (${stage || 'To Watch'}).`;
   }
   if (targetMode === 'books') {
     addOrUpdateBook(cleaned);
@@ -37,14 +74,27 @@ function listReply(target,text) {
     const books=match ? [match] : state.books;
     return books.length ? books.map(b => `${b.title}: page ${b.page}${b.total ? ' of '+b.total : ''}`).join('\n') : 'Your book tracker is empty.';
   }
+  if (target === 'watchlist' && /\b(?:already|have) watched\b|\bwatched (?:list|section)\b/i.test(text)) {
+    const seen=state.watchlist.filter(w => w.stage === 'Have Watched');
+    return seen.length ? 'Watchlist, Have Watched: '+seen.map(w => w.title).join(', ') : 'You have nothing under Have Watched yet.';
+  }
   if (target === 'watchlist') return state.watchlist.length ? 'Watchlist: '+state.watchlist.map(w => `${w.title} [${w.stage}]`).join(', ') : 'Your watchlist is empty.';
   if (target === 'martialArts') return state.maLogs.length ? state.maLogs.map(e => `${e.date}: ${e.drill} (${e.sets}×${e.reps})${e.notes ? ' — '+e.notes : ''}`).join('\n') : 'Your training log is empty.';
   const key=target === 'engineering' ? 'materials' : 'tasks';
   return state[key].length ? `${key}: ${state[key].join(', ')}` : `Your ${key} list is empty.`;
 }
 function handleListAndModePhrases(rawText) {
-  const text=normalizeText(rawText).replace(/^(?:(?:please|can you|could you|hey|jarvis|cyn)[,\s]+)+/i,'');
+  const text=normalizeText(rawText).replace(/^(?:(?:please|can you|could you|hey|jarvis|cyn)[,\s]+|(?:no|ok|okay|also|actually),\s*|i (?:said|meant)(?: to)?[,\s]+(?=add|put|save|move|mark))+/i,'');
   let m;
+  const said=trailingAdd(text);
+  if (said) return applyListMutation(said.target || (state.mode === 'library' ? 'watchlist' : state.mode),said.item,said.stage);
+  if ((m=text.match(/^(?:mark|set|count)\s+(.+?)\s+(?:as|to)\s+(?:already\s+)?(?:watched|seen)$/i))) return applyListMutation('watchlist',m[1],'Have Watched');
+  // "I already watched Dune" moves Dune only when it is on the list; otherwise it is just conversation.
+  if ((m=text.match(/^i(?:'ve| have)? (?:already|finished|just)\s*(?:finished\s+)?(?:watched|watching|seen|saw)\s+(.+)$/i)) && state.watchlist.some(w => w.title.toLowerCase() === bareTitle(m[1]).toLowerCase())) return applyListMutation('watchlist',m[1],'Have Watched');
+  if ((m=text.match(new RegExp(`^(?:add|put|save)\\s+(?:to|in|on)\\s+(?:my\\s+|the\\s+)?(${LIST_NAMES})\\s*[:,]?\\s+(.+)$`,'i')))) {
+    const named=listNamed(m[1]);
+    if (named.target) return applyListMutation(named.target,m[2],named.stage);
+  }
   if ((m=text.match(/^(?:(?:i(?: am|'m|m) (?:on|at)|reached|log|finished)\s+(?:page\s+)?|page\s+)(\d+)\s+(?:of|in|for)\s+(.+)$/i))) {
     addOrUpdateBook(m[2],Number(m[1]));
     return `Updated "${m[2]}" to page ${m[1]}.`;
@@ -52,11 +102,10 @@ function handleListAndModePhrases(rawText) {
   if (/^(?:what page|where am i|how far)\b/i.test(text)) return listReply('books',text);
   if ((m=text.match(/^(?:i (?:want|wanna|need) to (?:watch|see)|remind me to watch|keep track of)\s+(.+)$/i))) return applyListMutation('watchlist',m[1]);
   if ((m=text.match(/^(?:i (?:have to|need to|gotta|must)|don't forget to)\s+(.+)$/i))) return applyListMutation('planning',m[1]);
-  const suffix=/\s+(?:to|in|on|for|from)\s+(?:my\s+)?(watch\s*list|libary(?: list)?|library(?: list)?|books?|tasks?|task list|to[\s-]?do(?: list)?|(?:shopping|grocery|groceries)(?: list)?|materials?|engineering(?: list)?|training log|workout log|martial arts(?: log)?|list|notes)$/i;
-  if ((m=text.match(/^(add|put|save|log|jot(?: down)?|toss|stick|throw|drop|queue|bookmark|record|track|note|write down|append|place|file|store|remove|delete)\s+(.+)$/i))) {
-    const tail=m[2].match(suffix);
-    const item=tail ? m[2].slice(0,tail.index) : m[2];
-    const target=tail ? explicitTarget(tail[1]) : explicitTarget(text);
+  if ((m=text.match(/^(add|put|save|log|jot(?: down)?|toss|stick|throw|drop|queue|bookmark|record|track|note|write down|append|place|file|store|move|remove|delete)\s+(.+)$/i))) {
+    const tail=m[2].match(LIST_SUFFIX);
+    const item=bareTitle(tail ? m[2].slice(0,tail.index) : m[2]), named=tail ? listNamed(tail[1]) : {target:explicitTarget(text)}, target=named.target;
+    if (/^move$/i.test(m[1]) && target !== 'watchlist') return null;
     const resolved=target || (state.mode === 'library' ? 'watchlist' : state.mode);
     if (/^(remove|delete)$/i.test(m[1])) {
       const key={books:'books',watchlist:'watchlist',library:'watchlist',engineering:'materials',martialArts:'maLogs'}[resolved] || 'tasks';
@@ -65,7 +114,7 @@ function handleListAndModePhrases(rawText) {
       state[key].splice(hits[0].i,1); saveState(); initUI();
       return `Removed "${item}" from ${key}.`;
     }
-    return applyListMutation(resolved,item);
+    return applyListMutation(resolved,item,named.stage);
   }
   const target=explicitTarget(text);
   if (target && /^(?:check|show|list|read|view|what(?:'s| is| are)? (?:on|in)|did i save|is there anything on)\b/i.test(text)) return listReply(target,text);
@@ -191,7 +240,7 @@ function generateSmartReply(text) {
   if (matches.length) return `${cue} Closest offline matches:\n`+matches.map(m => `${m.text} — ${m.nextAction}`).join('\n');
   return `${cue} I don't know that one offline. Say "remember that..." to save a fact, or ask about your lists, time, date, math or a timer.`;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports={clockKind,asksToStartTimer,spellDuration,normalizeText,explicitTarget,timerSeconds,calculate};
+if (typeof module !== 'undefined' && module.exports) module.exports={trailingAdd,listNamed,repairWatchlist,clockKind,asksToStartTimer,spellDuration,normalizeText,explicitTarget,timerSeconds,calculate};
     /* Everything Cyn can look things up in, each with the words used to introduce it */
     function memoryEntries() {
       return [

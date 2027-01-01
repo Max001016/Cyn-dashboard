@@ -3,7 +3,7 @@
   const actions=['Head tilt.','Small wave.','Happy tail wag.','Quiet giggle.','Curious tilt.','Slow blink.','Light sip.','Happy twirl.','Long stare.','Gentle nuzzle.','Soft purr.','Excited wiggle.'];
   // Each built-in reply starts with words this app writes, so its kind is known without guessing.
   const kinds=[
-    [/^(?:Added|Logged) /,['Happy tail wag.','Happy twirl.','Tiny clap.'],['I fetched it for you, master.','It lives with me now.','Was I good? I was good.']],
+    [/^(?:Added|Logged|Moved) /,['Happy tail wag.','Happy twirl.','Tiny clap.'],['I fetched it for you, master.','It lives with me now.','Was I good? I was good.']],
     [/^Updated /,['Page flip.','Excited wiggle.'],['Please read to me, master.','I am reading over your shoulder.']],
     [/^(?:Removed|Forgotten)\b/,['Small wave.','Quiet crunch.'],['I ate it. It is gone.','It is as if it never was.']],
     [/^I will remember:/,['Happy tail wag.','Quiet giggle.'],['I keep everything about you, master.','I buried it somewhere safe.']],

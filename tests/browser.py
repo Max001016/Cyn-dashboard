@@ -57,6 +57,23 @@ try:
     page.screenshot(path=str(out/'after-books.png'))
     check('add Arrival to my watchlist','Arrival')
     check('what’s on my watchlist','Arrival')
+    stage=lambda title:[w['stage'] for w in state()['watchlist'] if w['title']==title]
+    for said,title,want in [
+      ('add Spider-Man: Brand New Day to my watch list','Spider-Man: Brand New Day','To Watch'),
+      ('I want to watch Coco, add it to my watch list','Coco','To Watch'),
+      ('put Steven Universe in my already watched list','Steven Universe','Have Watched'),
+      ('No, I said add Up to my watched list','Up','Have Watched'),
+      ('put Shrek in stuff that was already watched','Shrek','Have Watched'),
+      ('add to my watched list: Cars','Cars','Have Watched'),
+      ('move Coco to watched','Coco','Have Watched')]:
+        check(said,title);assert stage(title)==[want],(said,state()['watchlist'])
+    page.evaluate("state.watchlist.push({title:'Bluey Add to My Watched List',stage:'To Watch'});saveState()");page.reload()
+    assert stage('Bluey')==['Have Watched'],state()['watchlist']
+    check('remove Bluey from my watched list','Bluey')
+    check('add Up to my watchlist','already on your watchlist');assert stage('Up')==['Have Watched']
+    check('what is on my watched list','Steven Universe')
+    for title in ['Spider-Man: Brand New Day','Coco','Steven Universe','Up','Shrek','Cars']:check(f'remove {title} from my watchlist',title)
+    assert [w['title'] for w in state()['watchlist']]==['Arrival'],state()['watchlist']
     page.get_by_role('button',name='Library',exact=True).click()
     page.get_by_role('button',name='Change stage for Arrival: To Watch').click()
     assert state()['watchlist'][0]['stage']=='Going to Watch'

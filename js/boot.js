@@ -10,6 +10,8 @@
       renderOfflineIndex();
       DeviceAI.render();
     }
+    const repaired = repairWatchlist(state.watchlist);
+    if (JSON.stringify(repaired) !== JSON.stringify(state.watchlist)) { state.watchlist = repaired; saveState(); }
     initUI();
 
     showStorageWarnings();
