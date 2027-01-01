@@ -10,6 +10,8 @@
       renderTrainingLogs();
       renderOfflineIndex();
       DeviceAI.render();
+      loadVoices();
+      CynVoice.render();
     }
     const repaired = repairWatchlist(state.watchlist);
     if (JSON.stringify(repaired) !== JSON.stringify(state.watchlist)) { state.watchlist = repaired; saveState(); }
@@ -17,6 +19,7 @@
     initUI();
     CynMoods.start();
     resumeRestTimer();
+    CynVoice.check();
 
     showStorageWarnings();
     if ('serviceWorker' in navigator) {

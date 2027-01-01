@@ -1,0 +1,13 @@
+Cyn's voice is an original sound: a free AI voice with a robot effect (js/robot-voice.js). No actor's voice was copied.
+
+Kokoro-82M, voice af_heart. Made by hexgrad, Apache License 2.0. Converted for browsers by onnx-community.
+https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+
+Word list (words.txt): from Misaki by hexgrad and the CMU Pronouncing Dictionary, as shipped with Kitten TTS 2 by KittenML, Apache License 2.0. Shortened to plain English words.
+https://huggingface.co/KittenML/kitten-tts-2-nano
+
+ONNX Runtime Web 1.31.1, Microsoft, MIT License, unmodified.
+https://github.com/microsoft/onnxruntime
+
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+MIT License: https://opensource.org/license/mit

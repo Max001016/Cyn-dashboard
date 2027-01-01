@@ -25,13 +25,11 @@ const DeviceAI=typeof document === "undefined" ? null : (() => {
   const ENGINE_FILES=['vendor/wllama/wllama.js','vendor/wllama/wllama.wasm'];
   const SAVED_KEY='jarvis_device_ai',BUSY_KEY='jarvis_device_ai_busy',OFF_KEY='jarvis_device_ai_off';
   const asset=path => new URL(path,document.baseURI).href;
-  /* Several cores answer about four times faster. An iPhone gets two, to leave room for the page.
-     Cut off twice in a row (or refused once), this device uses one core from then on. */
+  /* Several cores answer about four times faster. Cut off twice in a row (or refused once), this device uses one core from then on. */
   const CORE_TROUBLE_KEY='jarvis_device_ai_core_trouble';
   const coreTrouble=() => Number(CynData.getRaw(CORE_TROUBLE_KEY)) || 0;
   const setCoreTrouble=count => CynData.setRaw(CORE_TROUBLE_KEY,count ? String(count) : '');
-  const cores=() => !window.crossOriginIsolated || coreTrouble() > 1 ? 1
-    : CynDevices.own === 'iphone' ? 2 : Math.max(1,Math.min(8,Math.floor((navigator.hardwareConcurrency || 2)/2)));
+  const cores=() => coreTrouble() > 1 ? 1 : CynDevices.cores();
   let saved=CynData.getRaw(SAVED_KEY) || '';
   if (!MODELS[saved]) saved='';
   let paused=Boolean(saved && CynData.getRaw(BUSY_KEY));

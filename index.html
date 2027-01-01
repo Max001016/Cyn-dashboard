@@ -81,6 +81,17 @@
           <button onclick="saveApiKey()">Save Key</button>
           <button onclick="resetMemory()">Reset Memory</button>
         </div>
+        <section class="device-ai-panel" aria-labelledby="cyn-voice-title">
+        <h4 id="cyn-voice-title">Cyn's own voice <span>Optional</span></h4>
+        <p>Small, flat and a little glitchy. Download it once on each device you use. Then it works offline, with no key.</p>
+        <div class="input-row">
+          <button id="cyn-voice-main" onclick="CynVoice.press()">Download Cyn's voice</button>
+          <button id="cyn-voice-delete" onclick="CynVoice.remove()" hidden>Delete Cyn's Voice</button>
+        </div>
+        <progress id="cyn-voice-progress" aria-label="Cyn's voice download" max="1" value="0" hidden></progress>
+        <small id="cyn-voice-status" role="status"></small>
+        <small>An original robot voice, not the show's actor. What she says never leaves this device. Best on Wi-Fi. <a href="vendor/voice/LICENSES.txt" target="_blank" rel="noopener">Credits</a></small>
+        </section>
         <section class="device-ai-panel" aria-labelledby="device-ai-title">
         <h4 id="device-ai-title">Cyn · On-device AI <span>Optional</span></h4>
         <p>Small wave. A little brain, right here. No key. No chat server.</p>
@@ -222,6 +233,7 @@
   <script src="js/device-ai.js"></script>
   <script src="js/lookup.js"></script>
   <script src="js/ai.js"></script>
+  <script src="js/cyn-voice.js"></script>
   <script src="js/app.js"></script>
   <script src="js/voice.js"></script>
   <script src="js/mascot.js"></script>

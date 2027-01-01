@@ -2,9 +2,9 @@
    Pages and scripts: newest version when online, saved copy when offline.
    Images: saved copy first. If you replace an image but keep its name, bump VERSION. */
 const PREFIX = 'cyn-dashboard-';
-const VERSION = 'v12';
+const VERSION = 'v13';
 const CACHE = PREFIX + VERSION;
-const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/persona.js', 'js/moods.js', 'js/devices.js', 'js/device-ai.js', 'js/lookup.js', 'js/ai.js', 'js/app.js', 'js/voice.js', 'js/mascot.js', 'js/boot.js'];
+const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/persona.js', 'js/moods.js', 'js/devices.js', 'js/device-ai.js', 'js/lookup.js', 'js/ai.js', 'js/cyn-voice.js', 'js/voice-worker.js', 'js/say.js', 'js/robot-voice.js', 'js/app.js', 'js/voice.js', 'js/mascot.js', 'js/boot.js'];
 const NETWORK_WAIT_MS = 4000;
 
 self.addEventListener('install', (event) => {
@@ -68,8 +68,8 @@ async function withCores(response) {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
-/* The on-device AI engine: 17 MB and never edited, so the saved copy always wins.
-   js/device-ai.js saves it in its own cache when the person downloads the AI. */
+/* The engines for the on-device AI and her voice: big and never edited, so a saved copy always wins.
+   js/device-ai.js and js/cyn-voice.js save them in their own caches when he downloads those. */
 async function engineFirst(request) {
   return await caches.match(request.url) || fetch(request);
 }
@@ -93,5 +93,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   if (new URL(request.url).pathname.includes('/vendor/')) { event.respondWith(engineFirst(request)); return; }
   if (request.mode === 'navigate') { event.respondWith(withCores(networkFirst(request))); return; }
+  // A page with the headers above only starts workers that carry them too.
+  if (request.destination === 'worker') { event.respondWith(withCores(networkFirst(request))); return; }
   event.respondWith(request.destination === 'image' ? cacheFirst(request) : networkFirst(request));
 });

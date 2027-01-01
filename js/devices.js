@@ -30,5 +30,8 @@
     DeviceAI.tabChanged();
     root.dispatchEvent(new Event('resize')); // the sprite and its bubble fit themselves again
   }
-  root.CynDevices={...pure,own,tab:() => tab,choose,show};
+  /* How many processor cores the AIs may use. Several need the headers sw.js adds.
+     An iPhone gets two, to leave room for the page. */
+  const cores=() => !root.crossOriginIsolated ? 1 : own === 'iphone' ? 2 : Math.max(1,Math.min(8,Math.floor((root.navigator.hardwareConcurrency || 2)/2)));
+  root.CynDevices={...pure,own,cores,tab:() => tab,choose,show};
 })(globalThis);

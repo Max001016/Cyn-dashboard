@@ -312,21 +312,22 @@
     }
     function loadVoices() {
       const select = document.getElementById('voice-select');
-      const voices = speechSynthesis.getVoices(), own = CynPersona.pickVoice(voices);
-      const options = [new Option(own ? `Cyn (${own.name})` : 'Cyn', '')];
+      const voices = window.speechSynthesis?.getVoices() || [], own = CynPersona.pickVoice(voices);
+      const label = CynVoice.ready() ? 'Cyn (her own voice)' : own ? `Cyn (${own.name})` : 'Cyn';
+      const options = [new Option(label, '')];
       voices.forEach(v => options.push(new Option(`${v.name} (${v.lang})`, v.voiceURI)));
       select.replaceChildren(...options);
       select.value = voices.some(v => v.voiceURI === chosenVoice) ? chosenVoice : '';
     }
     if ('speechSynthesis' in window) {
       speechSynthesis.onvoiceschanged = loadVoices;
-      loadVoices();
     }
 
     /* An iPhone stays silent until the first words start inside a tap. The AI answers later than that,
        so the first tap on Send says one silent word. */
     let voiceReady = false;
     function unlockVoice() {
+      CynVoice.warm();
       if (voiceReady || !('speechSynthesis' in window)) return;
       voiceReady = true;
       try {
@@ -336,14 +337,22 @@
       } catch (_) { /* no voice on this device */ }
     }
 
+    function stopTalking() {
+      CynVoice.stop();
+      try { window.speechSynthesis?.cancel(); } catch (_) { /* no voice on this device */ }
+    }
+    /* Her own voice when it is on this device and he did not pick another one. */
     function speakText(text) {
+      const words = (text || '').trim();
+      if (!words) return;
+      stopTalking();
+      if (CynVoice.ready() && !chosenVoice) CynVoice.speak(words, () => speakWithDevice(words));
+      else speakWithDevice(words);
+    }
+    function speakWithDevice(cleanFull) {
       if (!('speechSynthesis' in window)) return;
-      const cleanFull = (text || '').trim();
-      if (!cleanFull) return;
 
       const selectedVoice = currentVoice();
-
-      try { speechSynthesis.cancel(); } catch (_) {}
 
       const sentences = cleanFull.match(/[^.!?]+[.!?]*\s*/g) || [cleanFull];
       sentences.forEach((chunk) => {

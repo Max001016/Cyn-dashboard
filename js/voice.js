@@ -53,7 +53,7 @@ function finishListening(session) {
 }
 function openMic(SpeechRec,isRetry) {
   // Her voice and the mic share the phone's audio; she stops talking first.
-  try { window.speechSynthesis?.cancel(); } catch (_) { /* no voice on this device */ }
+  stopTalking();
   const recognition=new SpeechRec();
   const session=micSession={recognition,live:false,stopping:false,heard:'',error:'',openedAt:Date.now(),timer:null};
   const current=() => micSession === session;
