@@ -27,6 +27,11 @@ try:
       assert [page.locator(i).text_content() for i in ('#api-key-brief','#cyn-voice-brief','#device-ai-brief')]==['No key','Not downloaded','Not downloaded']
       for at in range(4): boxes.nth(at).locator('summary').click();assert page.locator(inside[at]).is_visible()
       assert page.locator('#panel-base').bounding_box()['height']>folded*1.8 and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+      # A device with a wider font must not get a page that slides sideways.
+      wide=page.add_style_tag(content='*{font-family:"DejaVu Sans Mono","Courier New",monospace !important}')
+      for narrow in (320,width):
+        page.set_viewport_size({'width':narrow,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),narrow
+      wide.evaluate('e=>e.remove()')
       boxes.nth(0).locator('summary').focus();page.keyboard.press('Enter');assert page.locator('#api-key-input').is_hidden()
       boxes.nth(3).locator('summary').click();page.wait_for_timeout(100)
       page.reload();base();assert [page.locator(i).is_visible() for i in inside]==[False,True,True,False],'which boxes are open is remembered'
