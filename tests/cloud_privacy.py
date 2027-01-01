@@ -5,14 +5,14 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
-from fake_engine import ENGINE
+from fake_engine import ENGINE,ROOMY
 class Quiet(SimpleHTTPRequestHandler):
   def log_message(self,*args): pass
 server=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 try:
   with sync_playwright() as pw:
-    browser=pw.chromium.launch();ctx=browser.new_context(service_workers='block',viewport={'width':390,'height':844})
+    browser=pw.chromium.launch();ctx=browser.new_context(service_workers='block',viewport={'width':390,'height':844});ctx.add_init_script(ROOMY)
     ctx.route('**/vendor/wllama/wllama.js',lambda r:r.fulfill(content_type='text/javascript',body=ENGINE))
     requests=[];payloads=[];fail=[False];errors=[]
     page=ctx.new_page();page.on('request',lambda r:requests.append(r.url));page.on('pageerror',lambda e:errors.append(str(e)))
