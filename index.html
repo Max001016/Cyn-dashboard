@@ -9,6 +9,32 @@
 
   <style>
     :root {
+      --bg: #080804;
+      --bg-gradient: radial-gradient(circle at 18% 15%, rgba(250, 204, 21, 0.24), transparent 44%),
+                     radial-gradient(circle at 82% 20%, rgba(254, 240, 138, 0.14), transparent 45%),
+                     linear-gradient(165deg, #080804 0%, #151205 100%);
+      --panel: rgba(20, 17, 7, 0.9);
+      --accent: #facc15;
+      --glow: rgba(250, 204, 21, 0.28);
+      --text: #fefce8;
+      --muted: #fde047;
+      --border: rgba(250, 204, 21, 0.28);
+    }
+
+    body.theme-drone {
+      --bg: #080804;
+      --bg-gradient: radial-gradient(circle at 18% 15%, rgba(250, 204, 21, 0.24), transparent 44%),
+                     radial-gradient(circle at 82% 20%, rgba(254, 240, 138, 0.14), transparent 45%),
+                     linear-gradient(165deg, #080804 0%, #151205 100%);
+      --panel: rgba(20, 17, 7, 0.9);
+      --accent: #facc15;
+      --glow: rgba(250, 204, 21, 0.28);
+      --text: #fefce8;
+      --muted: #fde047;
+      --border: rgba(250, 204, 21, 0.28);
+    }
+
+    body.theme-cyan {
       --bg: #070b14;
       --bg-gradient: radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.16), transparent 45%),
                      radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.18), transparent 45%),
@@ -34,28 +60,15 @@
       --border: rgba(216, 180, 254, 0.24);
     }
 
-    body.theme-ember {
-      --bg: #120806;
-      --bg-gradient: radial-gradient(circle at 18% 18%, rgba(251, 146, 60, 0.22), transparent 45%),
-                     radial-gradient(circle at 82% 75%, rgba(244, 63, 94, 0.18), transparent 45%),
-                     linear-gradient(160deg, #120806 0%, #26100b 100%);
-      --panel: rgba(33, 15, 12, 0.88);
-      --accent: #fb923c;
-      --glow: rgba(251, 146, 60, 0.24);
-      --text: #fff7ed;
-      --muted: #fdba74;
-      --border: rgba(251, 146, 60, 0.24);
-    }
-
     body.night-mode {
       --bg: #050507;
       --bg-gradient: linear-gradient(180deg, #050507 0%, #090a0f 100%);
       --panel: rgba(12, 13, 18, 0.92);
-      --accent: #64748b;
-      --glow: rgba(100, 116, 139, 0.12);
-      --text: #94a3b8;
-      --muted: #64748b;
-      --border: #1a1c23;
+      --accent: #eab308;
+      --glow: rgba(234, 179, 8, 0.14);
+      --text: #cbd5e1;
+      --muted: #94a3b8;
+      --border: #1e222b;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -86,7 +99,7 @@
     .mode-bar { display: flex; flex-wrap: wrap; gap: 6px; }
 
     button, select, input {
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(18, 16, 8, 0.9);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -97,7 +110,7 @@
     button { cursor: pointer; font-weight: 600; transition: transform 0.12s, box-shadow 0.2s; }
     button.active {
       background: var(--accent);
-      color: #050810;
+      color: #090802;
       border-color: var(--accent);
       box-shadow: 0 0 14px var(--glow);
     }
@@ -152,8 +165,17 @@
       white-space: pre-wrap;
     }
 
-    .msg.user { align-self: flex-end; background: #2563eb; color: #fff; }
-    .msg.ai { align-self: flex-start; background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border); }
+    .msg.user {
+      align-self: flex-end;
+      background: #ca8a04;
+      color: #090802;
+      font-weight: 600;
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: rgba(12, 11, 6, 0.92);
+      border: 1px solid var(--border);
+    }
 
     .input-row { display: flex; gap: 6px; flex-wrap: wrap; }
     .input-row input[type="text"], .input-row input[type="password"] { flex: 1; min-width: 140px; }
@@ -171,7 +193,7 @@
     }
 
     ul.clean-list li {
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(12, 11, 6, 0.9);
       border: 1px solid var(--border);
       padding: 8px 10px;
       border-radius: 8px;
@@ -234,7 +256,7 @@
     </div>
 
     <div class="btn-row">
-      <button id="theme-btn" onclick="cycleTheme()">Theme: Cyan</button>
+      <button id="theme-btn" onclick="cycleTheme()">Theme: Drone Yellow</button>
       <button id="auto-mode-btn" class="active" onclick="toggleAutoMode(this)">Auto-Switch: ON</button>
       <button onclick="exportAllMemory()">Export USB</button>
       <button onclick="document.getElementById('import-file').click()">Import USB</button>
@@ -357,14 +379,14 @@
     };
 
     const THEMES = [
+      { id: 'theme-drone', label: 'Drone Yellow' },
       { id: 'theme-cyan', label: 'Cyan' },
-      { id: 'theme-violet', label: 'Violet' },
-      { id: 'theme-ember', label: 'Ember' }
+      { id: 'theme-violet', label: 'Violet' }
     ];
     let themeIdx = Number(localStorage.getItem('jarvis_theme_idx') || 0);
 
     function applyTheme() {
-      document.body.classList.remove('theme-cyan', 'theme-violet', 'theme-ember');
+      document.body.classList.remove('theme-drone', 'theme-cyan', 'theme-violet');
       if (state.mode !== 'night') {
         const t = THEMES[themeIdx % THEMES.length];
         document.body.classList.add(t.id);
@@ -541,7 +563,8 @@
     async function askRealAI(text) {
       const cue = getRandomCue(state.mode);
       const cleanKey = apiKey.trim();
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(cleanKey)}`;
+      const modelId = 'gemini-3.8-flash';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(cleanKey)}`;
       const prompt = `You are a helpful, clear personal assistant in ${MODE_TITLES[state.mode]}. Begin your reply with "${cue}" and give accurate, concise answers.\n\nUser: ${text}`;
 
       try {
@@ -662,355 +685,4 @@
 
       recognition.onstart = () => {
         isListening = true;
-        document.getElementById('mic-btn').classList.add('active');
-        document.getElementById('mic-status').textContent = 'Listening... take your time.';
-      };
-
-      recognition.onresult = (event) => {
-        clearTimeout(silenceTimer);
-        let interim = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript + ' ';
-          else interim += event.results[i][0].transcript;
-        }
-        document.getElementById('chat-input').value = (finalTranscript + interim).trim();
-
-        silenceTimer = setTimeout(() => {
-          recognition.stop();
-          if (document.getElementById('chat-input').value.trim()) sendMessage();
-        }, 4000);
-      };
-
-      recognition.onend = () => {
-        isListening = false;
-        clearTimeout(silenceTimer);
-        document.getElementById('mic-btn').classList.remove('active');
-        document.getElementById('mic-status').textContent = 'Mic idle. Waits 4 seconds of silence so you never get cut off.';
-      };
-
-      recognition.start();
-    }
-
-    function addItem(key, inputId, listId) {
-      const input = document.getElementById(inputId);
-      const val = input.value.trim();
-      if (!val) return;
-      state[key].unshift(val);
-      input.value = '';
-      saveState();
-      renderList(key, listId);
-    }
-
-    function deleteItem(key, index, listId) {
-      state[key].splice(index, 1);
-      saveState();
-      renderList(key, listId);
-    }
-
-    function renderList(key, listId) {
-      const ul = document.getElementById(listId);
-      ul.innerHTML = '';
-      state[key].forEach((text, i) => {
-        const li = document.createElement('li');
-        li.innerHTML = `<span>${text}</span><button onclick="deleteItem('${key}', ${i}, '${listId}')">✕</button>`;
-        ul.appendChild(li);
-      });
-    }
-
-    function openMaps() {
-      const q = document.getElementById('map-query').value.trim();
-      if (q) window.open(`https://maps.apple.com/?q=${encodeURIComponent(q)}`, '_blank');
-    }
-
-    function addTrainingLog() {
-      const drill = document.getElementById('ma-drill').value.trim();
-      if (!drill) return;
-      state.maLogs.unshift({
-        date: new Date().toLocaleDateString(),
-        drill,
-        sets: document.getElementById('ma-sets').value || 1,
-        reps: document.getElementById('ma-reps').value || 1,
-        notes: document.getElementById('ma-notes').value.trim()
-      });
-      ['ma-drill', 'ma-sets', 'ma-reps', 'ma-notes'].forEach(id => document.getElementById(id).value = '');
-      saveState();
-      renderTrainingLogs();
-    }
-
-    function renderTrainingLogs() {
-      const ul = document.getElementById('ma-log-list');
-      ul.innerHTML = '';
-      state.maLogs.forEach((e, i) => {
-        const li = document.createElement('li');
-        li.innerHTML = `<span><strong>${e.date}</strong>: ${e.drill} (${e.sets}×${e.reps}) ${e.notes ? '— ' + e.notes : ''}</span>
-                        <button onclick="state.maLogs.splice(${i},1);saveState();renderTrainingLogs();">✕</button>`;
-        ul.appendChild(li);
-      });
-    }
-
-    let restInterval = null;
-    let audioCtx = null;
-
-    function playRestBeep() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      [0, 0.22].forEach(delay => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime + delay);
-        gain.gain.setValueAtTime(0.25, audioCtx.currentTime + delay);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(audioCtx.currentTime + delay);
-        osc.stop(audioCtx.currentTime + delay + 0.15);
-      });
-    }
-
-    function startRestTimer(sec) {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      stopRestTimer();
-      let rem = sec;
-      const update = () => {
-        const m = String(Math.floor(rem / 60)).padStart(2, '0');
-        const s = String(rem % 60).padStart(2, '0');
-        document.getElementById('timer-display').textContent = `${m}:${s}`;
-      };
-      update();
-      restInterval = setInterval(() => {
-        rem--; update();
-        if (rem <= 0) { stopRestTimer(); playRestBeep(); }
-      }, 1000);
-    }
-
-    function stopRestTimer() {
-      clearInterval(restInterval);
-      document.getElementById('timer-display').textContent = '00:00';
-    }
-
-    function exportAllMemory() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'jarvis_memory.json';
-      a.click();
-    }
-
-    function importAllMemory(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        const data = JSON.parse(e.target.result);
-        ['chats', 'tasks', 'materials', 'watchlist', 'maLogs'].forEach(k => {
-          if (data[k]) state[k] = data[k];
-        });
-        saveState();
-        initUI();
-      };
-      reader.readAsText(file);
-    }
-
-    const sprite = document.getElementById('cyn-sprite');
-    const TOTAL_FRAMES = 159;
-
-    const ACTION_GROUPS = {
-      walk: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-      climb: [20, 21, 22, 23, 24, 25, 26, 27],
-      sit: [30, 31, 32, 33, 34],
-      fall: [15, 16, 17, 18],
-      drag: [15, 16, 17, 18]
-    };
-
-    const allFallbackFrames = [];
-    for (let i = 1; i <= TOTAL_FRAMES; i++) {
-      allFallbackFrames.push(`sprites/shime${i}.png`);
-    }
-
-    function getActionFrames(actionName) {
-      const nums = ACTION_GROUPS[actionName] || [];
-      const list = nums.map(n => `sprites/shime${n}.png`);
-      return list.length ? list : allFallbackFrames;
-    }
-
-    let posX = 20, posY = 8, vx = 5, vy = 0;
-    let stateAction = 'walk';
-    let actionFrames = getActionFrames('walk');
-    let subFrameIdx = 0, ticksInState = 0, globalErrors = 0;
-    let isDragging = false, dragOffsetX = 0, dragOffsetY = 0;
-
-    function getBounds() {
-      const w = sprite.offsetWidth || 80;
-      const h = sprite.offsetHeight || 96;
-      return {
-        minX: 4,
-        maxX: Math.max(20, window.innerWidth - w - 4),
-        minY: 8,
-        maxY: Math.max(80, window.innerHeight - h - 12)
-      };
-    }
-
-    function clampPosition() {
-      const b = getBounds();
-      if (posX < b.minX) posX = b.minX;
-      if (posX > b.maxX) posX = b.maxX;
-      if (posY < b.minY) posY = b.minY;
-      if (posY > b.maxY) posY = b.maxY;
-    }
-
-    function applySpritePosition() {
-      sprite.style.left = posX + 'px';
-      sprite.style.bottom = posY + 'px';
-    }
-
-    function switchAction(nextAction) {
-      stateAction = nextAction;
-      ticksInState = 0;
-      subFrameIdx = 0;
-
-      if (nextAction === 'climbRight' || nextAction === 'climbLeft') {
-        actionFrames = getActionFrames('climb');
-      } else {
-        actionFrames = getActionFrames(nextAction);
-      }
-      if (actionFrames.length) {
-        sprite.src = actionFrames[0];
-      }
-    }
-
-    sprite.addEventListener('pointerdown', (e) => {
-      if (sprite.style.display === 'none') return;
-      e.preventDefault();
-      isDragging = true;
-      sprite.classList.add('dragging');
-      if (sprite.setPointerCapture) {
-        try { sprite.setPointerCapture(e.pointerId); } catch (_) {}
-      }
-
-      const pointerBottomY = window.innerHeight - e.clientY;
-      dragOffsetX = e.clientX - posX;
-      dragOffsetY = pointerBottomY - posY;
-      switchAction('drag');
-    });
-
-    sprite.addEventListener('pointermove', (e) => {
-      if (!isDragging) return;
-      e.preventDefault();
-      const pointerBottomY = window.innerHeight - e.clientY;
-      posX = e.clientX - dragOffsetX;
-      posY = pointerBottomY - dragOffsetY;
-      clampPosition();
-      applySpritePosition();
-    });
-
-    function releaseDrag(e) {
-      if (!isDragging) return;
-      isDragging = false;
-      sprite.classList.remove('dragging');
-      if (e && e.pointerId !== undefined && sprite.releasePointerCapture) {
-        try { sprite.releasePointerCapture(e.pointerId); } catch (_) {}
-      }
-      clampPosition();
-      if (posY > 12) {
-        vy = 0;
-        switchAction('fall');
-      } else {
-        posY = 8;
-        switchAction('walk');
-      }
-      applySpritePosition();
-    }
-
-    sprite.addEventListener('pointerup', releaseDrag);
-    sprite.addEventListener('pointercancel', releaseDrag);
-    sprite.addEventListener('dragstart', (e) => e.preventDefault());
-
-    sprite.onerror = () => {
-      globalErrors++;
-      if (globalErrors >= TOTAL_FRAMES * 2) {
-        sprite.style.display = 'none';
-        return;
-      }
-      if (actionFrames.length > 1) {
-        actionFrames.splice(subFrameIdx, 1);
-        subFrameIdx = subFrameIdx % Math.max(1, actionFrames.length);
-      } else {
-        actionFrames = allFallbackFrames.slice();
-        subFrameIdx = (subFrameIdx + 1) % actionFrames.length;
-      }
-      sprite.src = actionFrames[subFrameIdx];
-    };
-
-    setInterval(() => {
-      if (sprite.style.display === 'none' || actionFrames.length === 0) return;
-
-      const b = getBounds();
-      ticksInState++;
-
-      if (!isDragging) {
-        if (stateAction === 'walk') {
-          posX += vx;
-          posY = b.minY;
-          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-
-          if (posX >= b.maxX) {
-            posX = b.maxX;
-            switchAction('climbRight');
-            vy = 5;
-          } else if (posX <= b.minX) {
-            posX = b.minX;
-            switchAction('climbLeft');
-            vy = 5;
-          } else if (ticksInState > 28 && Math.random() < 0.08) {
-            switchAction('sit');
-          }
-        } else if (stateAction === 'sit') {
-          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-          if (ticksInState >= 18) {
-            switchAction('walk');
-          }
-        } else if (stateAction === 'climbRight') {
-          posY += vy;
-          sprite.style.transform = 'rotate(-90deg)';
-          if (posY >= b.maxY) {
-            switchAction('fall');
-            vx = -4;
-          }
-        } else if (stateAction === 'climbLeft') {
-          posY += vy;
-          sprite.style.transform = 'rotate(90deg)';
-          if (posY >= b.maxY) {
-            switchAction('fall');
-            vx = 4;
-          }
-        } else if (stateAction === 'fall') {
-          posY -= 11;
-          posX += vx;
-          sprite.style.transform = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
-          if (posX < b.minX) posX = b.minX;
-          if (posX > b.maxX) posX = b.maxX;
-          if (posY <= b.minY) {
-            posY = b.minY;
-            switchAction('walk');
-          }
-        }
-      } else {
-        sprite.style.transform = 'scale(1.06)';
-      }
-
-      applySpritePosition();
-      subFrameIdx = (subFrameIdx + 1) % actionFrames.length;
-      sprite.src = actionFrames[subFrameIdx];
-    }, 220);
-
-    function initUI() {
-      applyTheme();
-      renderChats();
-      renderList('tasks', 'task-list');
-      renderList('materials', 'mat-list');
-      renderList('watchlist', 'watch-list');
-      renderTrainingLogs();
-    }
-    initUI();
-  </script>
-</body>
-</html>
+        document.getElementById
