@@ -1,10 +1,10 @@
     function applyTheme() {
-      document.body.classList.remove('theme-drone', 'theme-cyan', 'theme-violet');
+      document.body.classList.remove(...THEMES.map(t => t.id));
       const night = state.mode === 'night' || CynMoods.dimmed();
       document.body.classList.toggle('night-mode', night);
+      const t = THEMES[themeIdx % THEMES.length];
+      document.body.classList.add(t.id);
       if (!night) {
-        const t = THEMES[themeIdx % THEMES.length];
-        document.body.classList.add(t.id);
         document.getElementById('theme-btn').textContent = `Theme: ${t.label}`;
       } else {
         document.getElementById('theme-btn').textContent = 'Theme: Night';

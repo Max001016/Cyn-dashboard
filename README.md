@@ -33,6 +33,9 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 - `js/data.js`: jarvis_* storage, validation, recoverable damaged data, backups/reset.
 - `js/commands.js`: ordered local commands, lists, book progress, memory and math.
 - `js/brain.js`: PR #1's offline memory parser and search functions.
+- `js/hud.js`: the line drawing behind each mode, drawn in code in the theme's colour. `BACKGROUND_STYLE` in `js/catalog.js`
+  switches back to the image files.
+- `js/solver.js`: the Solver, its ring of keys and the instruments around it. Its size is `--solver-w` and `--solver-h` in styles.css.
 - `js/catalog.js`: mode metadata, original offline capability index and search.
 - `js/ai.js`: bounded chat history, API calls, single-request photos, offline fallback.
 - `js/device-ai.js`: optional language model that runs on the device; downloads, loads and asks it.
