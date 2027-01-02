@@ -96,18 +96,40 @@ try:
     assert len(payloads)==4 and 'Describe the camera view' in json.dumps(payloads[3])
     assert payloads[3]['contents'][0]['parts'][1]['inlineData']['mimeType']=='image/jpeg'
     assert page.locator('.msg.ai').count()==before,'a baseline view is not announced'
-    reply['text']='NEW: A cat jumped onto the desk.'
+    markjs="()=>{const m=document.querySelector('#camera-marks .camera-mark'),s=document.getElementById('camera-stage'),t=m?.querySelector('.camera-tag');return m?{x:parseFloat(m.style.left),y:parseFloat(m.style.top),w:s.clientWidth,h:s.clientHeight,tag:t?.textContent||'',side:m.classList.contains('right')||m.classList.contains('left')}:null}"
+    reply['text']='NEW: A cat jumped onto the desk.\nAT: 500,400\nLABEL: cat'
     page.evaluate('CynCamera.tick()')
     assert len(payloads)==5 and 'Last view: a desk with a cup' in json.dumps(payloads[4])
+    assert 'AT: <x>,<y>' in json.dumps(payloads[4]) and 'LABEL:' in json.dumps(payloads[4])
     page.wait_for_function("document.querySelector('#chat-box').textContent.includes('cat jumped')")
     assert page.locator('.msg.ai').count()==before+1
     assert 'inlineData' not in page.evaluate('JSON.stringify(state)')
+    # The sighting gets a glowing yellow ring on its point and a name box next to it.
+    assert 'rgb(255, 230, 51)' in page.locator('#camera-marks .camera-ring').evaluate('e=>getComputedStyle(e).borderTopColor')
+    assert page.locator('#camera-marks .camera-tag').is_visible()
+    pos=page.evaluate(markjs)
+    assert pos and pos['tag']=='cat' and pos['side'],pos
+    assert abs(pos['x']-pos['w']/2)<pos['w']*0.15 and abs(pos['y']-pos['h']*0.4)<pos['h']*0.2,pos
     reply['text']='SAME'
     page.evaluate('CynCamera.tick()');page.wait_for_timeout(200)
     assert len(payloads)==6 and 'cat jumped' in json.dumps(payloads[5]) and page.locator('.msg.ai').count()==before+1,'nothing new is not announced'
-    # Turning the camera off stops the watch.
+    assert page.locator('#camera-marks .camera-mark').count()==1,'a same view keeps the mark'
+    # A sighting with no point clears the old mark.
+    reply['text']='NEW: A bus went by.'
+    page.evaluate('CynCamera.tick()')
+    page.wait_for_function("document.querySelector('#chat-box').textContent.includes('bus went by')")
+    assert len(payloads)==7 and page.locator('#camera-marks .camera-mark').count()==0
+    # A point near the edge stays inside the stage, with its name box beside it.
+    reply['text']='NEW: A dog ran past.\nAT: 100,900\nLABEL: dog'
+    page.evaluate('CynCamera.tick()')
+    page.wait_for_function("document.querySelector('#chat-box').textContent.includes('dog ran past')")
+    assert len(payloads)==8
+    pos=page.evaluate(markjs)
+    assert pos and pos['tag']=='dog' and 0<pos['x']<pos['w'] and 0<pos['y']<pos['h'] and pos['side'],pos
+    # Turning the camera off stops the watch and removes the mark.
     page.locator('#camera-toggle').click();page.wait_for_function('!CynCamera.active()')
     assert not page.evaluate('CynCamera.watching()') and page.locator('#camera-watch').is_hidden()
+    assert page.locator('#camera-marks .camera-mark').count()==0
     ctx.close();browser.close();assert not errors,errors
-    print('PASS: Core folds into one section, the live camera fills the space, flips, stops outside Base mode, reports a refused camera, lets Cyn see a live frame or a taken photo, and Auto Watch speaks only about new things; 0 page errors')
+    print('PASS: Core folds into one section, the live camera fills the space, flips, stops outside Base mode, reports a refused camera, lets Cyn see a live frame or a taken photo, and Auto Watch speaks only about new things and marks their spot on the view; 0 page errors')
 finally: server.shutdown()
