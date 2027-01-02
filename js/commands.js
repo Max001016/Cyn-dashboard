@@ -280,7 +280,7 @@ function generateSmartReply(text) {
   if (matches.length) return `${cue} Closest offline matches:\n`+matches.map(m => `${m.text} — ${m.nextAction}`).join('\n')+'\nNot that? Say "look it up" and I will search Wikipedia.';
   return `${cue} I don't know that one offline. Say "look it up" and I will search Wikipedia. Or say "remember that..." to save a fact, or ask about your lists, time, date, math or a timer.`;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports={spokenWords:spokenNumbers,timerRequest,trailingAdd,listNamed,repairWatchlist,clockKind,asksToStartTimer,spellDuration,normalizeText,explicitTarget,timerSeconds,calculate};
+if (typeof module !== 'undefined' && module.exports) module.exports={spokenNumbers,timerRequest,trailingAdd,listNamed,repairWatchlist,clockKind,asksToStartTimer,spellDuration,normalizeText,explicitTarget,timerSeconds,calculate};
     /* Everything Cyn can look things up in, each with the words used to introduce it */
     function memoryEntries() {
       return [
