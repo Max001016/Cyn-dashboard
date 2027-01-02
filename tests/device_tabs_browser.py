@@ -22,7 +22,8 @@ url=f'http://127.0.0.1:{server.server_port}/'
 errors=[]
 def open_as(browser,agent,size,touch):
   ctx=browser.new_context(viewport={'width':size[0],'height':size[1]},user_agent=agent,has_touch=touch,service_workers='block');open_boxes(ctx)
-  ctx.add_init_script(ROOMY+VOICES+(f"Object.defineProperty(navigator,'maxTouchPoints',{{get:()=>5}});" if touch else "Object.defineProperty(navigator,'maxTouchPoints',{get:()=>0});"))
+  # A fixed core count, so the several-cores checks give the same result on a small test machine.
+  ctx.add_init_script(ROOMY+VOICES+"Object.defineProperty(navigator,'hardwareConcurrency',{get:()=>8,configurable:true});"+(f"Object.defineProperty(navigator,'maxTouchPoints',{{get:()=>5}});" if touch else "Object.defineProperty(navigator,'maxTouchPoints',{get:()=>0});"))
   ctx.route('**/vendor/wllama/wllama.js',lambda r:r.fulfill(content_type='text/javascript',body=ENGINE))
   page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.goto(url)
   page.get_by_role('button',name='Base',exact=True).click()
@@ -130,7 +131,7 @@ try:
       assert page.evaluate('localStorage.jarvis_device_ai_core_trouble')==trouble and not page.evaluate('DeviceAI.ready()')
     page.locator('#device-ai-main').click();assert 'Hello from the model' in ask(page,'zzz qqq') and page.evaluate('loads')==[1]
     # Auto-Switch stays the way he left it.
-    page.locator('#auto-mode-btn').click();page.reload();assert page.locator('#auto-mode-btn').text_content()=='Auto-Switch: OFF' and page.evaluate('state.autoMode') is False
+    page.locator('#auto-mode-btn').click();page.reload();assert page.locator('#auto-mode-btn').textContent=='Auto-Switch: OFF' and page.evaluate('state.autoMode') is False
     ctx.close()
     assert not errors,errors
     print('PASS: tabs open on the right device, fit at 8 sizes in every section, AI choices, size warning, safe switching, several cores with fallback, voice and timer; 0 page errors')
