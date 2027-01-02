@@ -36,7 +36,14 @@ try:
       reply=ask(asked)
       for part in ['Voice: on (her own voice)','Mic: on',"Hearing: on (Cyn's hearing)",'On-device AI: on. Level: Genius.','Cloud AI: Gemini key saved']:
         assert part in reply,(asked,part,reply)
+    # Full self-diagnostics in the simulated on state: every check passes.
+    reply=ask('run diagnostics')
+    assert 'Self diagnostics: all checks OK.' in reply,reply
+    for part in ['- Storage: OK.','- Saved data: OK.','- Internet: online.','- Offline copy: OK.','- Voice: OK (her own voice).','- Microphone: OK (mic is on).',"- Hearing: OK (Cyn's hearing).",'- On-device AI: OK (on). Level: Genius.','- Cloud AI: OK (Gemini key saved).']:
+      assert part in reply,(part,reply)
+    reply=ask('diagnose yourself')
+    assert 'Self diagnostics: all checks OK.' in reply,reply
     assert not errors,errors
-    print('PASS: GPS voice commands open Maps with the address; systems check reports voice, mic, hearing and on-device AI level from live state; 0 page errors')
+    print('PASS: GPS voice commands open Maps with the address; systems check reports live state; self-diagnostics check storage, data, internet, offline copy, voice, mic, hearing, AI level and cloud; 0 page errors')
     b.close()
 finally:server.shutdown()

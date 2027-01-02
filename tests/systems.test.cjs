@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {gpsAddress,asksStatus,describe}=require('../js/systems.js');
+const {gpsAddress,asksStatus,asksDiagnostics,diagnose,describe}=require('../js/systems.js');
 
 test('GPS voice phrases give the address', () => {
   for (const [said,address] of [
@@ -27,6 +27,22 @@ test('system questions are recognised in many wordings', () => {
 });
 test('normal questions are not system checks', () => {
   for (const said of ['','hello','what time is it','open gps at 123 Main Street','what model of car is best','check my tasks','is it raining','are you happy','play a game','what is the capital of France']) assert.equal(asksStatus(said),false,said);
+});
+test('diagnostic phrases are recognised', () => {
+  for (const said of ['run diagnostics','run a diagnostic','run a full diagnostic on yourself','run diagnostics on your systems','do a self check','diagnose yourself','diagnostics','check yourself','test your systems','Cyn, run a quick diagnostic please']) assert.equal(asksDiagnostics(said),true,said);
+  for (const said of ['','hello','check your systems','run a system check','check my systems','check yourself in the mirror','test my phone','what time is it','is your voice on']) assert.equal(asksDiagnostics(said),false,said);
+});
+test('diagnose lists every part with OK or PROBLEM', () => {
+  const all=diagnose({storageOk:true,dataOk:true,online:true,offlineReady:true,voiceOwn:true,micOn:true,earsReady:true,aiSaved:true,aiOn:true,aiLabel:'Genius',cloudKey:true});
+  assert.match(all,/^Self diagnostics: all checks OK\./);
+  for (const part of ['- Storage: OK.','- Saved data: OK.','- Internet: online.','- Offline copy: OK.','- Voice: OK (her own voice).','- Microphone: OK (mic is on).',"- Hearing: OK (Cyn's hearing).",'- On-device AI: OK (on). Level: Genius.','- Cloud AI: OK (Gemini key saved).']) assert.ok(all.includes(part),part);
+  const bad=diagnose({});
+  assert.match(bad,/^Self diagnostics: 6 problems found\./);
+  for (const part of ['- Storage: PROBLEM.','- Saved data: PROBLEM.','- Offline copy: PROBLEM.','- Voice: PROBLEM.','- Microphone: PROBLEM.','- Hearing: PROBLEM.','- On-device AI: off. Nothing downloaded.','- Cloud AI: off (no Gemini key). This is optional.']) assert.ok(bad.includes(part),part);
+  assert.match(diagnose({storageOk:true,dataOk:true,offlineReady:true,voiceAvailable:true,micApi:true,speechRecognition:true,online:false}),/^Self diagnostics: all checks OK\./);
+  assert.match(diagnose({storageOk:true,dataOk:true,offlineReady:true,voiceAvailable:true,micApi:true,speechRecognition:true}),/^Self diagnostics: all checks OK\./);
+  assert.match(diagnose({storageOk:true,dataOk:true,offlineReady:true,voiceAvailable:true,micApi:true,speechRecognition:true,aiSaved:true,aiOn:true,aiLabel:'Light'}),/- On-device AI: OK \(on\)\. Level: Light\./);
+  assert.match(diagnose({storageOk:true,dataOk:true,offlineReady:true,voiceAvailable:true,micApi:true,speechRecognition:true,aiSaved:true,aiPaused:true,aiLabel:'Clever'}),/- On-device AI: PROBLEM\. It stopped and needs Try Again\. Level: Clever\./);
 });
 test('the report names voice, mic, hearing, AI level and cloud state', () => {
   const off=describe({voiceAvailable:true,speechRecognition:true});
