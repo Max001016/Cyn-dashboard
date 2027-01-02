@@ -6,6 +6,9 @@ https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
 Word list (words.txt): from Misaki by hexgrad and the CMU Pronouncing Dictionary, as shipped with Kitten TTS 2 by KittenML, Apache License 2.0. Shortened to plain English words.
 https://huggingface.co/KittenML/kitten-tts-2-nano
 
+Cyn's hearing: Whisper base.en by OpenAI, MIT License. Converted for browsers by onnx-community.
+https://huggingface.co/onnx-community/whisper-base.en
+
 ONNX Runtime Web 1.31.1, Microsoft, MIT License, unmodified.
 https://github.com/microsoft/onnxruntime
 

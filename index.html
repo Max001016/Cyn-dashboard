@@ -28,13 +28,13 @@
   <header>
     <div class="mode-bar" id="mode-bar">
       <span class="hud-brand">// CYN OS</span>
-      <button class="active" onclick="setMode('base', this)">Base</button>
-      <button onclick="setMode('night', this)">Night</button>
-      <button onclick="setMode('planning', this)">Planning</button>
-      <button onclick="setMode('engineering', this)">Engineering</button>
-      <button onclick="setMode('library', this)">Library</button>
-      <button onclick="setMode('martialArts', this)">Martial Arts</button>
-      <button onclick="setMode('index', this)">Offline Index</button>
+      <button class="active" data-mode="base" onclick="setMode('base', this)">Base</button>
+      <button data-mode="night" onclick="setMode('night', this)">Night</button>
+      <button data-mode="planning" onclick="setMode('planning', this)">Planning</button>
+      <button data-mode="engineering" onclick="setMode('engineering', this)">Engineering</button>
+      <button data-mode="library" onclick="setMode('library', this)">Library</button>
+      <button data-mode="martialArts" onclick="setMode('martialArts', this)">Martial Arts</button>
+      <button data-mode="index" onclick="setMode('index', this)">Offline Index</button>
     </div>
 
     <div class="btn-row">
@@ -97,6 +97,17 @@
         <progress id="cyn-voice-progress" aria-label="Cyn's voice download" max="1" value="0" hidden></progress>
         <small id="cyn-voice-status" role="status"></small>
         <small>An original robot voice, not the show's actor. What she says never leaves this device. Best on Wi-Fi. <a href="vendor/voice/LICENSES.txt" target="_blank" rel="noopener">Credits</a></small>
+        </details>
+        <details class="device-ai-panel fold" data-box="hearing">
+        <summary><h4>Cyn's hearing</h4><span class="fold-brief" id="cyn-hearing-brief"></span></summary>
+        <p>Helps her understand you when you use the mic, even if you repeat yourself. Download it once on each device you use. Then it works offline, with no key.</p>
+        <div class="input-row">
+          <button id="cyn-hearing-main" onclick="CynEars.press()">Download Cyn's hearing</button>
+          <button id="cyn-hearing-delete" onclick="CynEars.remove()" hidden>Delete Cyn's Hearing</button>
+        </div>
+        <progress id="cyn-hearing-progress" aria-label="Cyn's hearing download" max="1" value="0" hidden></progress>
+        <small id="cyn-hearing-status" role="status"></small>
+        <small>With this, what you say to the mic never leaves this device. English only. Best on Wi-Fi. <a href="vendor/voice/LICENSES.txt" target="_blank" rel="noopener">Credits</a></small>
         </details>
         <details class="device-ai-panel fold" data-box="ai">
         <summary><h4>Cyn's on-device AI</h4><span class="fold-brief" id="device-ai-brief"></span></summary>
@@ -233,6 +244,7 @@
 
   <script src="js/brain.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/hud.js"></script>
   <script src="js/catalog.js"></script>
   <script src="js/commands.js"></script>
   <script src="js/timer.js"></script>
@@ -243,7 +255,10 @@
   <script src="js/lookup.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/solver.js"></script>
+  <script src="js/download-box.js"></script>
   <script src="js/cyn-voice.js"></script>
+  <script src="js/hearing.js"></script>
+  <script src="js/cyn-hearing.js"></script>
   <script src="js/app.js"></script>
   <script src="js/voice.js"></script>
   <script src="js/mascot.js"></script>

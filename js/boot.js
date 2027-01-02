@@ -12,6 +12,7 @@
       DeviceAI.render();
       loadVoices();
       CynVoice.render();
+      CynEars.render();
     }
     const repaired = repairWatchlist(state.watchlist);
     if (JSON.stringify(repaired) !== JSON.stringify(state.watchlist)) { state.watchlist = repaired; saveState(); }
@@ -21,6 +22,7 @@
     CynMoods.start();
     resumeRestTimer();
     CynVoice.check();
+    CynEars.check();
 
     showStorageWarnings();
     if ('serviceWorker' in navigator) {

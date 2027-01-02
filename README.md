@@ -33,6 +33,9 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 - `js/data.js`: jarvis_* storage, validation, recoverable damaged data, backups/reset.
 - `js/commands.js`: ordered local commands, lists, book progress, memory and math.
 - `js/brain.js`: PR #1's offline memory parser and search functions.
+- `js/hud.js`: the line drawing behind each mode, drawn in code in the theme's colour. `BACKGROUND_STYLE` in `js/catalog.js`
+  switches back to the image files.
+- `js/solver.js`: the Solver, its ring of keys and the instruments around it. Its size is `--solver-w` and `--solver-h` in styles.css.
 - `js/catalog.js`: mode metadata, original offline capability index and search.
 - `js/ai.js`: bounded chat history, API calls, single-request photos, offline fallback.
 - `js/device-ai.js`: optional language model that runs on the device; downloads, loads and asks it.
@@ -40,8 +43,12 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 - `js/devices.js`: the iPhone, iPad and Computer tabs. Each tab's layout is in styles.css and its AI choices are in js/device-ai.js.
 - `js/timer.js`: deadline-based rest timer, its alarm, and keeping the screen on while it runs (up to an hour).
 - `js/app.js`: lists, mode controls, her speaking voice and rendering.
-- `js/voice.js`: the microphone.
-- `js/cyn-voice.js`: Cyn's own voice: the download button, playing it, and falling back to the device's voice.
+- `js/voice.js`: the microphone button: when to listen, when to send, and what the line below says.
+- `js/cyn-hearing.js`: Cyn's hearing: records, notices pauses, and has the words written down on the device.
+  `js/hearing-worker.js` does the writing (Whisper base.en), `js/hearing.js` is its sound maths and the tidying of
+  repeats and "two"/"too", `js/mic-tap.js` hands over the sound. Without the download the browser's own recognition is used.
+- `js/cyn-voice.js`: Cyn's own voice: playing it, and falling back to the device's voice.
+  `js/download-box.js` is the download button that her voice and her hearing share.
   `js/voice-worker.js` makes the sound, `js/say.js` turns text into sounds, `js/robot-voice.js` is the robot effect
   (its settings are in one line at the top). `vendor/voice/` holds the engine, word list and credits.
 - `js/mascot.js`: original Cyn sprite movement and interaction.
