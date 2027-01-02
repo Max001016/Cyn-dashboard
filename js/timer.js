@@ -16,7 +16,7 @@ function unlockSound() {
 const speakerUsers=new Set();
 function useSpeaker(who,on) {
   if (on) speakerUsers.add(who); else speakerUsers.delete(who);
-  try { if (navigator.audioSession) navigator.audioSession.type=speakerUsers.size && !micOpen() ? 'playback' : 'auto'; } catch (_) { /* older browser */ }
+  try { if (navigator.audioSession) navigator.audioSession.type=speakerUsers.size && !micSession ? 'playback' : 'auto'; } catch (_) { /* older browser */ }
 }
 /* The timer's alarm: about five seconds of chimes. Any tap or key stops it. If the phone keeps the
    sound locked (the page slept meanwhile), it waits and rings on the next tap. */
