@@ -88,7 +88,7 @@
           <button onclick="saveApiKey()">Save Key</button>
           <button onclick="resetMemory()">Reset Memory</button>
         </div>
-        <small>When on-device AI is enabled, text chat stays here. Otherwise a saved Gemini key sends your current message and previous Gemini-chat turns to Google. Photos and camera frames always use Google. Built-in replies, on-device conversations and older untagged history stay local; Gemini cannot follow up on them.</small>
+        <small>When on-device AI is enabled, text chat stays here. Otherwise a saved Gemini key sends your current message and previous Gemini-chat turns to Google. Photos and camera frames always use Google. Auto Watch checks the view about every 12 seconds and tells you only when it sees something new. Built-in replies, on-device conversations and older untagged history stay local; Gemini cannot follow up on them.</small>
         </details>
         <details class="device-ai-panel fold" data-box="voice">
         <summary><h4>Cyn's own voice</h4><span class="fold-brief" id="cyn-voice-brief"></span></summary>
@@ -141,6 +141,7 @@
           <div class="camera-bar">
             <button id="camera-toggle" type="button" onclick="CynCamera.toggle()">Start Camera</button>
             <button id="camera-shot" type="button" onclick="CynCamera.shot()" hidden>Take Photo</button>
+            <button id="camera-watch" type="button" onclick="CynCamera.watch()" hidden>Auto Watch</button>
             <button id="camera-flip" type="button" onclick="CynCamera.flip()" hidden>Flip Camera</button>
           </div>
         </div>
