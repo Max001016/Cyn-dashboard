@@ -131,7 +131,7 @@ try:
       assert page.evaluate('localStorage.jarvis_device_ai_core_trouble')==trouble and not page.evaluate('DeviceAI.ready()')
     page.locator('#device-ai-main').click();assert 'Hello from the model' in ask(page,'zzz qqq') and page.evaluate('loads')==[1]
     # Auto-Switch stays the way he left it.
-    page.locator('#auto-mode-btn').click();page.reload();assert page.locator('#auto-mode-btn').textContent=='Auto-Switch: OFF' and page.evaluate('state.autoMode') is False
+    page.locator('#auto-mode-btn').click();page.reload();assert page.locator('#auto-mode-btn').text_content()=='Auto-Switch: OFF' and page.evaluate('state.autoMode') is False
     ctx.close()
     assert not errors,errors
     print('PASS: tabs open on the right device, fit at 8 sizes in every section, AI choices, size warning, safe switching, several cores with fallback, voice and timer; 0 page errors')
