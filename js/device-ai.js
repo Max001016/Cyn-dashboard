@@ -87,8 +87,8 @@ const DeviceAI=typeof document === "undefined" ? null : (() => {
         }
         if (!answer.trim()) throw new Error('it gave no answer');
         if (coreTrouble() === 1) setCoreTrouble(0);
-        // No model tool access. In particular, never apply Gemini's ADD_* tags here.
-        return plainText(answer).replace(/\[ADD_[^\]]*\]/gi,'').trim() || 'I am unsure. Please ask another way.';
+        // List tags stay in the reply; js/ai.js applies them after the whole answer is written.
+        return plainText(answer).trim() || 'I am unsure. Please ask another way.';
       };
       return await Promise.race([run(),aborted]);
     } catch (err) {
@@ -210,8 +210,11 @@ const DeviceAI=typeof document === "undefined" ? null : (() => {
 /* The model writes Markdown; the chat shows plain text. */
 function plainText(text) { return text.replace(/\*\*|__|^#{1,6}\s+/gm,'').trimStart(); }
 
-/* What the model sees: who it is, saved facts that share a word with the question, recent chat. */
-function buildDeviceMessages(chats,facts,mood='',budget=2400) {
+/* List tags for the on-device model. It follows short rules better with an example of each. */
+const LIST_RULES='To change the saved lists, end your reply with one tag for each change and put nothing after the tags. Copy a saved title exactly as written above. Add a new title only when the user names one.\n[ADD_WATCHLIST: Title | To Watch, Going to Watch or Have Watched]\n[MOVE_WATCHLIST: Title | To Watch, Going to Watch or Have Watched]\n[BOOK_PAGE: Title | page number | total pages, optional]\n[ADD_TASK: Task]\n[ADD_MATERIAL: Material]\nExample: "Put Dune in my already watched list" → [MOVE_WATCHLIST: Dune | Have Watched]. "I am on page 20 of The Alchemist" → [BOOK_PAGE: The Alchemist | 20].';
+/* What the model sees: who it is, saved facts that share a word with the question, recent chat.
+   `lists` is given only for a request that may change a saved list: the saved titles, plus the tag rules. */
+function buildDeviceMessages(chats,facts,mood='',budget=2400,lists) {
   const persona=typeof CynPersona !== 'undefined' ? CynPersona : require('./persona.js');
   const recent=[];
   let room=budget; // characters, to stay inside the model's window
@@ -223,8 +226,9 @@ function buildDeviceMessages(chats,facts,mood='',budget=2400) {
   }
   while (recent.length && recent[0].role !== 'user') recent.shift();
   const related=facts.slice(0,6).map(fact => `- ${fact.slice(0,200)}`);
-  const system=[persona.smallInstruction,mood,related.length ? `The user told you about themselves:\n${related.join('\n')}` : ''].filter(Boolean).join('\n');
+  const listHelp=typeof lists === 'string' ? `${lists ? `Their saved lists:\n${lists}` : 'Their saved lists are empty.'}\n${LIST_RULES}` : '';
+  const system=[persona.smallInstruction,mood,related.length ? `The user told you about themselves:\n${related.join('\n')}` : '',listHelp].filter(Boolean).join('\n');
   const examples=persona.examples.flatMap(([user,assistant]) => [{role:'user',content:user},{role:'assistant',content:assistant}]);
   return [{role:'system',content:system},...examples,...recent];
 }
-if (typeof module !== 'undefined' && module.exports) module.exports={buildDeviceMessages,plainText};
+if (typeof module !== 'undefined' && module.exports) module.exports={buildDeviceMessages,plainText,LIST_RULES};
