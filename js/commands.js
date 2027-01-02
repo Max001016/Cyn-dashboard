@@ -83,9 +83,30 @@ function listReply(target,text) {
   const key=target === 'engineering' ? 'materials' : 'tasks';
   return state[key].length ? `${key}: ${state[key].join(', ')}` : `Your ${key} list is empty.`;
 }
+/* Carries out what js/filing.js understood, and says back exactly what was saved. */
+function fileIt({act,kind,title,page,total,stage,all}) {
+  if (act === 'which') return state.books.length ? `Which book is on page ${page}? You have ${state.books.map(b => b.title).join(', ')}.` : `Page ${page} of which book? Say "I am on page ${page} of" and its name.`;
+  const key=kind === 'book' ? 'books' : 'watchlist',where=kind === 'book' ? 'your books' : 'your watchlist';
+  if (act === 'remove') {
+    const hits=CynFiling.matches(title,state[key],all);
+    if (!hits.length) return `I could not find "${title}" in ${where}.`;
+    if (hits.length > 1 && !all) return `I found ${hits.length}: ${hits.map(hit => `"${hit.title}"`).join(', ')}. Say the whole name, or "remove all ${title}".`;
+    state[key]=state[key].filter(entry => !hits.includes(entry));saveState();initUI();
+    return `Removed ${hits.map(hit => `"${hit.title}"`).join(', ')} from ${where}.`;
+  }
+  if (kind === 'show') return applyListMutation('watchlist',title,stage);
+  const known=state.books.find(b => b.title === title);
+  addOrUpdateBook(title,page,total);
+  const at=page === undefined ? '' : ` ${known ? 'to' : 'at'} page ${page}${total ? ` of ${total}` : ''}`;
+  return !known ? `Added "${title}" to your books${at}.` : at ? `Updated "${title}"${at}.` : `"${title}" is already in your books, on page ${known.page}.`;
+}
 function handleListAndModePhrases(rawText) {
   const text=normalizeText(rawText).replace(/^(?:(?:please|can you|could you|hey|jarvis|cyn)[,\s]+|(?:no|ok|okay|also|actually),\s*|i (?:said|meant)(?: to)?[,\s]+(?=add|put|save|move|mark))+/i,'');
   let m;
+  const mode=CynFiling.modeRequest(rawText);
+  if (mode) { setMode(mode);return `${document.getElementById('mode-title').textContent.trim().toLowerCase().replace(/^./,c => c.toUpperCase())} is open.`; }
+  const filed=CynFiling.parse(rawText,{books:state.books,shows:state.watchlist,library:state.mode === 'library'});
+  if (filed) return fileIt(filed);
   const said=trailingAdd(text);
   if (said) return applyListMutation(said.target || (state.mode === 'library' ? 'watchlist' : state.mode),said.item,said.stage);
   if ((m=text.match(/^(?:mark|set|count)\s+(.+?)\s+(?:as|to)\s+(?:already\s+)?(?:watched|seen)$/i))) return applyListMutation('watchlist',m[1],'Have Watched');
@@ -259,7 +280,7 @@ function generateSmartReply(text) {
   if (matches.length) return `${cue} Closest offline matches:\n`+matches.map(m => `${m.text} — ${m.nextAction}`).join('\n')+'\nNot that? Say "look it up" and I will search Wikipedia.';
   return `${cue} I don't know that one offline. Say "look it up" and I will search Wikipedia. Or say "remember that..." to save a fact, or ask about your lists, time, date, math or a timer.`;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports={timerRequest,trailingAdd,listNamed,repairWatchlist,clockKind,asksToStartTimer,spellDuration,normalizeText,explicitTarget,timerSeconds,calculate};
+if (typeof module !== 'undefined' && module.exports) module.exports={spokenNumbers,timerRequest,trailingAdd,listNamed,repairWatchlist,clockKind,asksToStartTimer,spellDuration,normalizeText,explicitTarget,timerSeconds,calculate};
     /* Everything Cyn can look things up in, each with the words used to introduce it */
     function memoryEntries() {
       return [
