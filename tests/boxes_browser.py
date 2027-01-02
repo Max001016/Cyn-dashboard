@@ -20,10 +20,15 @@ try:
       ctx=browser.new_context(viewport={'width':width,'height':844},service_workers='block');ctx.add_init_script(HOOK)
       page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.goto(f'http://127.0.0.1:{server.server_port}/')
       base=lambda: page.get_by_role('button',name='Base',exact=True).click()
-      base();boxes=page.locator('details.fold');assert boxes.count()==5
+      base();core=page.locator('#core-box');boxes=page.locator('details.fold:not(#core-box)')
+      assert page.locator('details.fold').count()==6 and boxes.count()==5 and not core.evaluate('e=>e.open')
       inside=['#api-key-input','#cyn-voice-main','#cyn-hearing-main','#device-ai-main','#photo-input']
-      for at in range(5): assert page.locator(inside[at]).is_hidden() and boxes.nth(at).locator('summary').bounding_box()['height']>=44
+      stage=page.locator('#camera-stage');assert stage.is_visible() and stage.bounding_box()['height']>=120
+      for at in range(5): assert page.locator(inside[at]).is_hidden()
+      assert page.locator('#core-box > summary').bounding_box()['height']>=44
       folded=page.locator('#panel-base').bounding_box()['height']
+      page.locator('#core-box > summary').click()
+      for at in range(5): assert boxes.nth(at).locator('summary').bounding_box()['height']>=44 and page.locator(inside[at]).is_hidden()
       assert [page.locator(i).text_content() for i in ('#api-key-brief','#cyn-voice-brief','#cyn-hearing-brief','#device-ai-brief')]==['No key','Not downloaded','Not downloaded','Not downloaded']
       for at in range(5): boxes.nth(at).locator('summary').click();assert page.locator(inside[at]).is_visible()
       assert page.locator('#panel-base').bounding_box()['height']>folded*1.8 and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -34,7 +39,9 @@ try:
       wide.evaluate('e=>e.remove()')
       boxes.nth(0).locator('summary').focus();page.keyboard.press('Enter');assert page.locator('#api-key-input').is_hidden()
       boxes.nth(4).locator('summary').click();page.wait_for_timeout(100)
-      page.reload();base();assert [page.locator(i).is_visible() for i in inside]==[False,True,True,True,False],'which boxes are open is remembered'
+      page.locator('#core-box > summary').click();assert page.locator('#api-key-input').is_hidden(),'the whole core folds into one section'
+      page.locator('#core-box > summary').click();page.wait_for_timeout(100)
+      page.reload();base();assert core.evaluate('e=>e.open') and [page.locator(i).is_visible() for i in inside]==[False,True,True,True,False],'which boxes are open is remembered'
       ctx.close()
     ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block');ctx.add_init_script(HOOK)
     page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.goto(f'http://127.0.0.1:{server.server_port}/')

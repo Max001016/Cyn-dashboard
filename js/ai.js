@@ -25,17 +25,7 @@ async function askRealAI(text,image) {
     const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent?key=${encodeURIComponent(apiKey.trim())}`,{
       method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
       body:JSON.stringify({
-        systemInstruction:{parts:[{text:`${CynPersona.instruction} ${CynPersona.moodHint(CynMoods.mood() === 'happy' ? 'happy' : '',CynPersona.partOfDay(new Date().getHours()))} You are in ${MODE_TITLES[state.mode]}. Give clear answers and practical next steps.
-
-SAVED LISTS — use these tags at the end of your reply whenever the user asks to save, move or update an item. Put one tag for each change. Keep the title exactly as the user said it, without quote marks and without words like "the book", "the movie" or "the show". Never delete or replace saved items, and never use a tag for anything else.
-- Add a show or movie to the watchlist: [ADD_WATCHLIST: Exact Title | Stage]
-- Move a show or movie to another stage: [MOVE_WATCHLIST: Exact Title | Stage]
-  Stage must be exactly one of: To Watch, Going to Watch, Have Watched.
-- Add a book or update its page: [BOOK_PAGE: Exact Book Title | page | total pages (optional)]
-- Add a task: [ADD_TASK: Task]
-- Add an engineering material: [ADD_MATERIAL: Material]
-Examples: "Put Spider-Man: Brand New Day in my already have watched list" → [ADD_WATCHLIST: Spider-Man: Brand New Day | Have Watched]. "Move Dune to going to watch" → [MOVE_WATCHLIST: Dune | Going to Watch]. "I'm on page 20 of The Alchemist" → [BOOK_PAGE: The Alchemist | 20]. "Remember to buy milk" → [ADD_TASK: Buy milk].
-If the user says "already watched", "have watched" or "seen", use Have Watched. If they say "to watch" or "want to watch", use To Watch. If they say "going to watch", use Going to Watch. When they name an existing show or book, keep the saved title's exact wording.`}]},
+        systemInstruction:{parts:[{text:`${CynPersona.instruction} ${CynPersona.moodHint(CynMoods.mood() === 'happy' ? 'happy' : '',CynPersona.partOfDay(new Date().getHours()))} You are in ${MODE_TITLES[state.mode]}. Give clear answers and practical next steps.\n\nSAVED LISTS — use these tags at the end of your reply whenever the user asks to save, move or update an item. Put one tag for each change. Keep the title exactly as the user said it, without quote marks and without words like \"the book\", \"the movie\" or \"the show\". Never delete or replace saved items, and never use a tag for anything else.\n- Add a show or movie to the watchlist: [ADD_WATCHLIST: Exact Title | Stage]\n- Move a show or movie to another stage: [MOVE_WATCHLIST: Exact Title | Stage]\n  Stage must be exactly one of: To Watch, Going to Watch, Have Watched.\n- Add a book or update its page: [BOOK_PAGE: Exact Book Title | page | total pages (optional)]\n- Add a task: [ADD_TASK: Task]\n- Add an engineering material: [ADD_MATERIAL: Material]\nExamples: \"Put Spider-Man: Brand New Day in my already have watched list\" → [ADD_WATCHLIST: Spider-Man: Brand New Day | Have Watched]. \"Move Dune to going to watch\" → [MOVE_WATCHLIST: Dune | Going to Watch]. \"I'm on page 20 of The Alchemist\" → [BOOK_PAGE: The Alchemist | 20]. \"Remember to buy milk\" → [ADD_TASK: Buy milk].\nIf the user says \"already watched\", \"have watched\" or \"seen\", use Have Watched. If they say \"to watch\" or \"want to watch\", use To Watch. If they say \"going to watch\", use Going to Watch. When they name an existing show or book, keep the saved title's exact wording.`}]},
         contents:buildContents(state.chats,image)
       })
     });
@@ -169,12 +159,19 @@ async function sendMessage() {
     pauseMic();
     CynMoods.notice(text);
     const lookup=CynPersona.isSerious(text) ? null : CynLookup.lookupRequest(text,lastQuestion());
+    // A live camera lets her see the view when he asks her to look.
+    const look=typeof CynCamera !== 'undefined' && CynCamera.active() && CynCamera.asks(text) ? CynCamera.capture() : null;
     if (!lookup) autoDetectMode(text);
-    state.chats.push({role:'user',text});input.value='';saveState();renderChats();
+    state.chats.push({role:'user',text:look ? `${text}\n[Live camera frame; image not stored in backups]` : text});input.value='';saveState();renderChats();
     if (lookup) {
       showPendingReply(`${CynPersona.action()} Sniffing around the internet…`);
       const found=await CynLookup.answer(lookup);
       appendReply({...found,text:CynPersona.address(found.text)});
+      return;
+    }
+    if (look) {
+      showPendingReply(`${CynPersona.action()} Looking…`);
+      appendReply(apiKey ? await askRealAI(text,look) : 'The camera is on, but images need a Gemini API key. Save an AI key in Base, then ask again. Only this text was saved; the image was not stored.');
       return;
     }
     const local=CynPersona.firstReply(text) || handleLocalCommand(text);
@@ -182,6 +179,20 @@ async function sendMessage() {
     // send a failed local-model prompt to Google.
     appendReply(local || (DeviceAI.ready() ? await answerOffline(text) : apiKey ? clockReply(text) || recallFromMemory(text,1) || await askRealAI(text) : await answerOffline(text)));
   } finally { sending=false; }
+}
+/* A photo taken with the Base camera button. Same rules as an attached photo:
+   the image goes to Gemini for this request only and is never saved in backups. */
+async function sendCameraPhoto(image) {
+  if (sending) { alert('Wait for the current reply, then take the photo.'); return; }
+  if (!image) return;
+  sending=true;
+  try {
+    const caption=document.getElementById('chat-input'),text=caption.value.trim() || 'Describe this camera photo and suggest practical next steps.';
+    state.chats.push({role:'user',text:`${text}\n[Camera photo; image not stored in backups]`});
+    caption.value='';saveState();renderChats();
+    appendReply(apiKey ? await askRealAI(text,image) : 'Camera photo taken, but I cannot analyze images offline. Save an AI key and take the photo again. Only this caption was saved; the image was not stored.');
+  } catch (_) { alert('Could not use this camera photo. Try again.'); }
+  finally { sending=false; }
 }
 async function handlePhoto(event) {
   const input=event.target,file=input.files[0];
