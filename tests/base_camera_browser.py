@@ -1,5 +1,5 @@
 """Base mode: Core folds into one section, the live camera fills its space, and Cyn can look through it."""
-import json,threading
+import json,threading,time
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 class Quiet(SimpleHTTPRequestHandler):
@@ -47,10 +47,10 @@ try:
     ctx.close()
     # Cyn can look at the live feed and at a photo taken with Take Photo.
     ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block')
-    payloads=[]
+    payloads=[];reply={'text':'CAMERA_REPLY'}
     def cloud(route):
       payloads.append(route.request.post_data_json)
-      route.fulfill(status=200,content_type='application/json',body=json.dumps({'candidates':[{'content':{'parts':[{'text':'CAMERA_REPLY'}]}}]}))
+      route.fulfill(status=200,content_type='application/json',body=json.dumps({'candidates':[{'content':{'parts':[{'text':reply['text']}]}}]}))
     ctx.route('**/generativelanguage.googleapis.com/**',cloud)
     page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.goto(url())
     page.get_by_role('button',name='Base',exact=True).click()
@@ -59,6 +59,10 @@ try:
     page.locator('#chat-input').fill('what do you see');page.locator('#chat-input').press('Enter');page.wait_for_function('sending===false')
     assert not payloads and 'Gemini API key' in page.locator('.msg.ai').last.text_content()
     assert 'Live camera frame' in page.locator('#chat-box').text_content()
+    # Auto Watch without a key says what is missing and stays off.
+    page.locator('#camera-watch').click()
+    assert not page.evaluate('CynCamera.watching()') and 'Gemini API key' in page.locator('#camera-msg').text_content()
+    assert not payloads
     # With a key: Take Photo sends one JPEG frame to Gemini, and the image is not saved.
     page.evaluate("apiKey='test-key';CynData.setRaw('jarvis_api_key','test-key')")
     page.locator('#chat-input').fill('CAMERA_SHOT caption')
@@ -77,6 +81,33 @@ try:
     assert page.locator('#camera-shot').is_hidden()
     page.locator('#chat-input').fill('can you see this');page.locator('#chat-input').press('Enter');page.wait_for_function('sending===false')
     assert len(payloads)==3 and 'inlineData' not in json.dumps(payloads[-1])
+    # Auto Watch checks the view by itself and tells him only when it sees something new.
+    page.locator('#camera-toggle').click();page.wait_for_function(LIVE)
+    assert page.locator('#camera-watch').is_visible() and page.locator('#camera-watch').text_content()=='Auto Watch'
+    reply['text']='VIEW: a desk with a cup'
+    before=page.locator('.msg.ai').count()
+    page.locator('#camera-watch').click()
+    assert page.locator('#camera-watch').text_content()=='Stop Watch'
+    end=time.monotonic()+5
+    while len(payloads)<4:
+      assert time.monotonic()<end,'Auto Watch did not check the view'
+      page.wait_for_timeout(50)
+    page.wait_for_timeout(200)
+    assert len(payloads)==4 and 'Describe the camera view' in json.dumps(payloads[3])
+    assert payloads[3]['contents'][0]['parts'][1]['inlineData']['mimeType']=='image/jpeg'
+    assert page.locator('.msg.ai').count()==before,'a baseline view is not announced'
+    reply['text']='NEW: A cat jumped onto the desk.'
+    page.evaluate('CynCamera.tick()')
+    assert len(payloads)==5 and 'Last view: a desk with a cup' in json.dumps(payloads[4])
+    page.wait_for_function("document.querySelector('#chat-box').textContent.includes('cat jumped')")
+    assert page.locator('.msg.ai').count()==before+1
+    assert 'inlineData' not in page.evaluate('JSON.stringify(state)')
+    reply['text']='SAME'
+    page.evaluate('CynCamera.tick()');page.wait_for_timeout(200)
+    assert len(payloads)==6 and 'cat jumped' in json.dumps(payloads[5]) and page.locator('.msg.ai').count()==before+1,'nothing new is not announced'
+    # Turning the camera off stops the watch.
+    page.locator('#camera-toggle').click();page.wait_for_function('!CynCamera.active()')
+    assert not page.evaluate('CynCamera.watching()') and page.locator('#camera-watch').is_hidden()
     ctx.close();browser.close();assert not errors,errors
-    print('PASS: Core folds into one section, the live camera fills the space, flips, stops outside Base mode, reports a refused camera, and lets Cyn see a live frame or a taken photo; 0 page errors')
+    print('PASS: Core folds into one section, the live camera fills the space, flips, stops outside Base mode, reports a refused camera, lets Cyn see a live frame or a taken photo, and Auto Watch speaks only about new things; 0 page errors')
 finally: server.shutdown()

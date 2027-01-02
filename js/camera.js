@@ -92,7 +92,6 @@ const CynCamera=(() => {
   function startWatch() {
     if (!stream) return;
     if (typeof apiKey === 'undefined' || !String(apiKey || '').trim()) { note(KEYS,5000);return; }
-    if (typeof watchFrame !== 'function') return;
     watching=true;previous='';watchFails=0;watchRun++;
     clearInterval(watchTimer);
     watchTimer=setInterval(tick,WATCH_MS);
@@ -100,6 +99,35 @@ const CynCamera=(() => {
     note('Watching the view. Cyn will tell you when something new appears.',4000);
     tick();
   }
+  /* Auto Watch: one live frame goes to Gemini to compare with the last view.
+     The image is used for this check only and never enters the saved state. */
+  async function watchFrame(image,previous) {
+    if (!String(apiKey || '').trim()) return {error:'gemini-key'};
+    const controller=new AbortController(),timeout=setTimeout(() => controller.abort(),30000);
+    const rule=previous
+      ? `Last view: ${previous}\nLook at the new camera frame. If something clearly new or different appeared (a person, animal, object or action), answer in one short sentence that starts with "NEW: ". If nothing important changed, answer exactly "SAME".`
+      : 'Describe the camera view in one short sentence. Start it with "VIEW: ".';
+    try {
+      const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent?key=${encodeURIComponent(apiKey.trim())}`,{
+        method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
+        body:JSON.stringify({
+          systemInstruction:{parts:[{text:'You watch a live camera for a user. Be brief and factual. Do not give advice.'}]},
+          contents:[{role:'user',parts:[{text:rule},{inlineData:image}]}]
+        })
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data=await response.json();
+      const answer=data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || '';
+      if (!answer) throw new Error('No text response returned');
+      if (!previous) return {kind:'baseline',text:answer.replace(/^VIEW:\s*/i,'')};
+      if (/^SAME\b/i.test(answer)) return {kind:'same'};
+      const text=answer.replace(/^NEW:\s*/i,'').trim();
+      return text ? {kind:'new',text} : {kind:'same'};
+    } catch (err) {
+      return {error:err.name === 'AbortError' ? 'timeout' : err.message};
+    } finally { clearTimeout(timeout); }
+  }
+  function announceCameraSighting(text) { appendReply(`I see something new: ${text}`); }
   async function tick() {
     if (!watching || watchBusy || !stream || document.hidden) return;
     if (typeof sending !== 'undefined' && sending) return; // wait for a chat reply
