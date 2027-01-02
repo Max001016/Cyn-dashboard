@@ -2,7 +2,7 @@
    Pages and scripts: newest version when online, saved copy when offline.
    Images: saved copy first. If you replace an image but keep its name, bump VERSION. */
 const PREFIX = 'cyn-dashboard-';
-const VERSION = 'v16';
+const VERSION = 'v17';
 const CACHE = PREFIX + VERSION;
 const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/hud.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/persona.js', 'js/moods.js', 'js/devices.js', 'js/device-ai.js', 'js/lookup.js', 'js/ai.js', 'js/solver.js', 'js/download-box.js', 'js/cyn-voice.js', 'js/voice-worker.js', 'js/say.js', 'js/robot-voice.js', 'js/hearing.js', 'js/cyn-hearing.js', 'js/hearing-worker.js', 'js/mic-tap.js', 'js/app.js', 'js/voice.js', 'js/mascot.js', 'js/boot.js'];
 const NETWORK_WAIT_MS = 4000;

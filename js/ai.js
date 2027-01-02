@@ -105,7 +105,7 @@ async function sendMessage() {
   sending=true;
   unlockSound();unlockVoice(); // still inside his tap, which is the only time an iPhone allows it
   try {
-    closeMic();
+    pauseMic();
     CynMoods.notice(text);
     const lookup=CynPersona.isSerious(text) ? null : CynLookup.lookupRequest(text,lastQuestion());
     if (!lookup) autoDetectMode(text);

@@ -17,7 +17,7 @@ const CynEars=(() => {
   /* Words to expect, as Whisper's own numbers: "Hey Cyn. Good girl, Cyn. Add it to my watch list. Put it in
      my already watched list. Set a timer, please. What time is it? Add milk to my shopping list too." */
   const EXPECT=[14690,31040,13,4599,2576,11,31040,13,3060,340,284,616,2342,1351,13,5930,340,287,616,1541,7342,1351,13,5345,257,19781,11,3387,13,1867,640,318,340,30,3060,7545,284,616,9735,1351,1165,13];
-  const PAUSE_S=1.2, BEFORE_S=0.5, NOTHING_S=10, NEW_PART_S=18, LONGEST_S=28, START_WAIT_MS=60000;
+  const PAUSE_S=1.2, BEFORE_S=0.5, NEW_PART_S=18, LONGEST_S=28, START_WAIT_MS=60000;
   const box=makeDownloadBox({
     id:'cyn-hearing',cache:'cyn-hearing-1',key:'jarvis_cyn_hearing',files:FILES,sizes:SIZES,live:() => false,
     say:{
@@ -28,9 +28,15 @@ const CynEars=(() => {
       live:'',saved:"Cyn's hearing is on. Tap Mic and talk."
     },
     onSaved() { box.render(); },
-    onGone() { if (micSession?.recognition instanceof Listening) closeMic(); },
+    onGone() { letGo();if (micSession?.recognition instanceof Listening) closeMic(); },
     onRetry() {}
   });
+
+  /* The open microphone is kept between two of his messages, while she thinks: Safari asks for
+     permission again when nothing recorded for a while. She gives it back before she talks. */
+  let spare=null;
+  const working=stream => Boolean(stream?.getTracks().length) && stream.getTracks().every(track => track.readyState === 'live');
+  function letGo() { spare?.getTracks().forEach(track => { track.onended=null;track.stop(); });spare=null; }
 
   class Listening {
     pieces=[]; length=0; clock=0; lastLoudAt=0;
@@ -51,7 +57,9 @@ const CynEars=(() => {
       this.worker.postMessage({type:'load',files:FILES,cores:box.cores(4)});
       try {
         unlockSound();
-        const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+        if (!working(spare)) letGo();
+        const kept=spare;spare=null;
+        const stream=kept || await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
         if (this.over) { stream.getTracks().forEach(track => track.stop());return; }
         this.stream=stream;
         await audioCtx.audioWorklet.addModule(asset('js/mic-tap.js'));
@@ -84,7 +92,6 @@ const CynEars=(() => {
         this.onspeaking?.();
       } else if (!this.spoke) {
         this.trim();
-        if (!this.texts.some(Boolean) && this.clock > NOTHING_S) this.fail('no-speech');
       } else if (this.talking && this.clock-this.lastLoudAt > PAUSE_S) { this.talking=false;this.write(this.seconds() > NEW_PART_S); }
       if (this.seconds() > LONGEST_S) this.cut();
     }
@@ -139,7 +146,9 @@ const CynEars=(() => {
     closeMicrophone() {
       if (this.tap) this.tap.port.onmessage=null;
       this.source?.disconnect();this.tap?.disconnect();
-      this.stream?.getTracks().forEach(track => { track.onended=null;track.stop(); });
+      if (this.keep && working(this.stream)) { letGo();spare=this.stream;spare.getTracks().forEach(track => { track.onended=null; }); }
+      else this.stream?.getTracks().forEach(track => { track.onended=null;track.stop(); });
+      this.stream=null;
     }
     /* The worker is closed after every talk. It starts again in about a second, and a phone needs the room. */
     release() {
@@ -147,5 +156,5 @@ const CynEars=(() => {
       this.closeMicrophone();this.worker?.terminate();this.pieces=[];box.busy(false);
     }
   }
-  return {ready:box.ready,Listening,press:box.press,remove:box.remove,render:box.render,check:box.check};
+  return {ready:box.ready,Listening,letGo,press:box.press,remove:box.remove,render:box.render,check:box.check};
 })();

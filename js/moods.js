@@ -101,7 +101,7 @@
   }
   function hush() { clearTimeout(bubbleTimer);bubble.classList.remove('shown'); }
   function busy() {
-    return sending || isDragging || micSession || micSendTimer || posY > GROUND || document.activeElement === document.getElementById('chat-input');
+    return sending || isDragging || micSession?.heard || micSendTimer || posY > GROUND || document.activeElement === document.getElementById('chat-input');
   }
   function chatter() {
     if (!visible()) return;
