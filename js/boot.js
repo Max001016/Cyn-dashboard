@@ -14,6 +14,7 @@
       CynVoice.render();
       CynEars.render();
     }
+    state.books = CynFiling.repairBooks(state.books);
     const repaired = repairWatchlist(state.watchlist);
     if (JSON.stringify(repaired) !== JSON.stringify(state.watchlist)) { state.watchlist = repaired; saveState(); }
     CynDevices.show();

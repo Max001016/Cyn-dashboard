@@ -66,7 +66,7 @@ try:
     mic=lambda: page.evaluate("document.getElementById('mic-btn').click()")
     def listen(*lines,slow=50):
       # The engine is asked for afresh by each worker, so each talk gets its own lines.
-      says.update(lines=list(lines),slow=slow);page.evaluate("state.chats=[];document.getElementById('chat-input').value=''")
+      says.update(lines=list(lines),slow=slow);page.evaluate("closeMic();state.chats=[];document.getElementById('chat-input').value=''")
       mic();page.wait_for_function('micSession?.live===true')
     def talk(ms=500): page.evaluate('voice(true)');page.wait_for_timeout(ms);page.evaluate('voice(false)')
     closed="micSession===null&&micsOn()===0&&!document.getElementById('mic-btn').classList.contains('active')"
@@ -85,15 +85,25 @@ try:
     talk();page.wait_for_function("document.getElementById('chat-input').value==='add milk'",timeout=6000);assert page.evaluate('heardAt.length>0')
     page.wait_for_timeout(700);assert sent()==[];talk();page.wait_for_timeout(600);assert sent()==[]
     page.wait_for_function("document.getElementById('chat-input').value==='add milk to my list too'",timeout=6000);assert sent()==[]
-    page.wait_for_function(closed,timeout=8000);page.wait_for_function('sending===false');assert sent()==['add milk to my list too'],sent()
+    page.wait_for_function("state.chats.length>1",timeout=8000);assert sent()==['add milk to my list too'],sent()
+    # It stays on: he talks again without a tap. It opens by itself, and a tap closes it for good.
+    for n in (2,3):
+      page.wait_for_function('micSession?.live===true',timeout=9000);assert page.evaluate('micsOn()')==1;talk()
+      page.wait_for_function(f"state.chats.filter(c=>c.role==='user').length==={n}",timeout=12000)
+    page.wait_for_function('micSession?.live===true',timeout=9000);mic();page.wait_for_function(closed,timeout=4000);page.wait_for_timeout(1500);assert page.evaluate(closed)
+    # While she thinks, the phone's microphone is kept (Safari would ask again), but nothing is heard. It is given back before she makes a sound.
+    listen('hello');page.evaluate("()=>{window.was=[handleLocalCommand,CynPersona.firstReply,answerOffline];handleLocalCommand=()=>null;CynPersona.firstReply=()=>null;answerOffline=()=>new Promise(r=>window.done=r);window.atTalk=[];window.say0=speakWithDevice;speakWithDevice=t=>{atTalk.push(micsOn());say0(t)}}")
+    talk();page.wait_for_function('sending===true',timeout=9000);page.wait_for_timeout(600);assert page.evaluate('micsOn()===1&&micSession===null') and 'thinking' in note.text_content()
+    page.evaluate("done('Giggle.')");page.wait_for_function('atTalk.length===1');assert page.evaluate('atTalk[0]')==0,'she talks into an open mic'
+    page.evaluate("()=>{[handleLocalCommand,CynPersona.firstReply,answerOffline]=[was[0],was[1],was[2]];CynPersona.firstReply=was[1];speakWithDevice=say0;closeMic()}");assert page.evaluate(closed)
 
     # A slow device: the time it needs counts as part of the pause, and nothing is sent before the words are there.
     listen('hello',slow=3200);talk();page.wait_for_timeout(3500);assert sent()==[] and 'Writing' in note.text_content(),note.text_content()
-    page.wait_for_function("state.chats.some(c=>c.text==='hello')",timeout=4000);assert page.evaluate(closed)
+    page.wait_for_function("state.chats.some(c=>c.text==='hello')",timeout=4000)
     # He goes on talking while it is still writing: the first try is dropped.
     listen('what time','what time is it',slow=900);talk(300);page.wait_for_timeout(1700);talk(300)
     page.wait_for_function("document.getElementById('chat-input').value.length>0",timeout=6000);assert field.input_value()=='what time is it' or field.input_value()=='what time'
-    page.wait_for_function(closed,timeout=9000);assert len(sent())==1
+    page.wait_for_function("state.chats.length>1",timeout=9000);assert len(sent())==1
 
     # A noise that is not words is ignored, and the mic stays open for the real ones.
     listen('','hey Cyn');talk(300);page.wait_for_timeout(2200);assert page.evaluate('micSession?.live') and field.input_value()=='';talk()
@@ -102,14 +112,16 @@ try:
     listen('add milk',slow=400);talk();mic();assert page.evaluate('micsOn()')==0;page.wait_for_function(closed,timeout=5000)
     page.wait_for_timeout(300);assert field.input_value()=='add milk' and sent()==[]
     # Send right after talking takes the last words along.
-    listen('hello',slow=400);talk();page.evaluate('sendMessage()');page.wait_for_function("state.chats.some(c=>c.text==='hello')",timeout=5000);assert page.evaluate(closed)
-    # Touching the text box: words arrive, nothing is sent. Typing drops them.
-    listen('add milk',slow=400);talk();field.click();page.wait_for_function(closed,timeout=5000);page.wait_for_timeout(4300);assert field.input_value()=='add milk' and sent()==[]
-    page.locator('#mode-title').click();listen('add milk',slow=900);talk();field.click();field.press('h');page.wait_for_timeout(1500);assert field.input_value()=='h' and page.evaluate(closed)
+    listen('hello',slow=400);talk();page.evaluate('sendMessage()');page.wait_for_function("state.chats.some(c=>c.text==='hello')",timeout=5000)
+    # Touching the text box: words arrive, nothing is sent, and the mic waits. Typing drops them.
+    resting="micSession===null&&micOn&&micTyping"
+    listen('add milk',slow=400);talk();field.click();page.wait_for_function(resting,timeout=5000);page.wait_for_timeout(4300);assert field.input_value()=='add milk' and sent()==[]
+    page.locator('#mode-title').click();listen('add milk',slow=900);talk();field.click();field.press('h');page.wait_for_timeout(1500);assert field.input_value()=='h' and page.evaluate(resting)
     page.locator('#mode-title').click()
     # Leaving the page closes the real microphone; nothing said for a while does too.
-    listen('hello');page.evaluate("Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden");assert page.evaluate(closed)
-    listen('hello');page.wait_for_function(closed,timeout=14000);assert 'did not hear' in note.text_content() and sent()==[]
+    listen('hello');page.evaluate("Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))");assert page.evaluate('micsOn()===0&&micSession===null')
+    page.wait_for_timeout(700);assert page.evaluate('micsOn()')==0;page.evaluate("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))");page.wait_for_function('micSession?.live===true')
+    listen('hello');page.wait_for_timeout(13000);assert page.evaluate('micSession?.live') and sent()==[];talk();page.wait_for_function("state.chats.some(c=>c.text==='hello')",timeout=9000);page.evaluate('closeMic()')
     # Tapped off before the mic was even allowed: it must not stay on.
     says['lines']=['hello'];page.evaluate("document.getElementById('mic-btn').click();closeMic()");page.wait_for_timeout(500);assert page.evaluate('micsOn()')==0
     page.evaluate('window.deny=true');mic();page.wait_for_function("document.getElementById('mic-status').textContent.includes('not allowed')");assert page.evaluate(closed);page.evaluate('window.deny=false')
@@ -122,7 +134,7 @@ try:
 
     # It breaks: the mic says so, and the browser's own recognition takes over until Try Again.
     page.evaluate("""async()=>{const c=await caches.open('cyn-hearing-1');for(const r of await c.keys())if(r.url.includes('encoder'))await c.put(r,new Response('FAIL'))}""")
-    mic();page.wait_for_function("document.getElementById('mic-status').textContent.includes('Tap Mic again')");assert page.evaluate(closed)
+    page.evaluate('closeMic();native.length=0');mic();page.wait_for_function('native.length===1&&micSession?.live',timeout=9000);page.evaluate('closeMic()') # goes on with the device's own by itself
     assert 'not enough memory' in status.text_content() and main.text_content()=='Try Again'
     page.evaluate('native.length=0');mic();page.wait_for_function('native.length===1&&micSession?.live');page.evaluate('closeMic()')
     main.click();assert page.evaluate('CynEars.ready()')
@@ -135,4 +147,4 @@ try:
     assert not errors,errors
     browser.close()
 finally: server.shutdown()
-print("PASS: Cyn's hearing downloads, writes at pauses, sends once, always closes the mic, and falls back when it breaks")
+print("PASS: Cyn's hearing downloads, writes at pauses, sends once, stays on until tapped off, gives the mic back before she talks, and falls back when it breaks")

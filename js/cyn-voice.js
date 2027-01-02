@@ -85,5 +85,5 @@ const CynVoice=(() => {
   }
 
   document.getElementById('chat-input').addEventListener('focus',warm);
-  return {ready,warm,speak,stop,press:box.press,remove:box.remove,render:box.render,check:box.check};
+  return {ready,warm,speak,stop,talking:() => Boolean(current) || playing.length > 0,press:box.press,remove:box.remove,render:box.render,check:box.check};
 })();

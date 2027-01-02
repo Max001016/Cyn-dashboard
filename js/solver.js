@@ -5,7 +5,7 @@
    numbers and arcs. They drift while idle, jump left when he talks, and follow her voice when she talks. */
 const SolverRing=(() => {
   const TAU=Math.PI*2, OCTAVES=4, WHITES=OCTAVES*7, BLACK_AFTER=[0,1,3,4,5]; // C D F G A
-  const ROWS=10, ROW_H=12, IDLE_FRAME_MS=50, HOLD_MS=700, TYPING_MS=900, WORD_MS=1200;
+  const ROWS=10, ROW_H=12, IDLE_FRAME_MS=50, HOLD_MS=700, ATTENTIVE_MS=5000, TYPING_MS=900, WORD_MS=1200;
   const canvas=document.getElementById('solver-ring'),ctx=canvas.getContext('2d');
   const calm=window.matchMedia('(prefers-reduced-motion: reduce)');
   const random=(low,high) => low+Math.random()*(high-low), clamp=value => Math.max(0,Math.min(1,value));
@@ -136,9 +136,11 @@ const SolverRing=(() => {
   }
 
   const micOpen=() => Boolean(micSession?.live);
+  /* The mic can stay on for hours, so it only leans in when the mic just opened or he just spoke. */
+  const attentive=now => micOpen() && (now-lastHeardAt < ATTENTIVE_MS || Date.now()-micSession.liveAt < ATTENTIVE_MS);
   function mode(now) {
     if (now-lastLoudAt < HOLD_MS) return 'talking';
-    return micOpen() || now-lastTypedAt < TYPING_MS ? 'listening' : 'idle';
+    return attentive(now) || now-lastTypedAt < TYPING_MS ? 'listening' : 'idle';
   }
   function glitch(now,strength) {
     glitchUntil=now+random(60,120);
@@ -212,7 +214,7 @@ const SolverRing=(() => {
       ctx.drawImage(digits,0,shift*ratio,wide,first*ratio,numbers.x+4,numbers.y+2,numbers.w-8,first);
       if (first < rowsHigh) ctx.drawImage(digits,0,0,wide,(rowsHigh-first)*ratio,numbers.x+4,numbers.y+2+first,numbers.w-8,rowsHigh-first);
       ctx.globalAlpha=1;ctx.font='700 10px ui-monospace, Menlo, monospace';
-      ctx.fillText(state === 'talking' ? 'CYN TALKING' : state === 'listening' ? 'LISTENING' : 'STANDING BY',title.x+(now < glitchUntil ? 4 : 0),title.y);
+      ctx.fillText(state === 'talking' ? 'CYN TALKING' : state === 'listening' || micOpen() ? 'LISTENING' : 'STANDING BY',title.x+(now < glitchUntil ? 4 : 0),title.y);
     }
   }
   function drawKey(key,half) {
