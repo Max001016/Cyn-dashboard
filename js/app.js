@@ -361,7 +361,7 @@
     function speakText(text) {
       const words = (text || '').trim();
       if (!words) return;
-      stopTalking();
+      stopTalking();herTurn();
       if (CynVoice.ready() && !chosenVoice) CynVoice.speak(words, () => speakWithDevice(words));
       else speakWithDevice(words);
     }
