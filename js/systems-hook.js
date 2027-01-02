@@ -33,6 +33,32 @@
   }
   CynSystems.report=report;
 
+  /* Sync checks that do not ask for the mic or send anything out. */
+  function diagnose() {
+    const ai=aiInfo();
+    let storageOk=false;
+    try { localStorage.setItem('__cyn_diag','1');storageOk=localStorage.getItem('__cyn_diag') === '1';localStorage.removeItem('__cyn_diag'); } catch (_) { storageOk=false; }
+    let dataOk=false;
+    try { dataOk=typeof CynData !== 'undefined' && typeof state !== 'undefined' && Boolean(state) && Array.isArray(state.chats); } catch (_) { dataOk=false; }
+    let offlineReady=false,online=true,micApi=false;
+    try { offlineReady='serviceWorker' in navigator && typeof caches !== 'undefined'; } catch (_) { offlineReady=false; }
+    try { online=navigator.onLine !== false; } catch (_) { online=true; }
+    try { micApi=Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } catch (_) { micApi=false; }
+    return CynSystems.diagnose({
+      storageOk,dataOk,online,offlineReady,micApi,
+      voiceOwn: typeof CynVoice !== 'undefined' && CynVoice.ready(),
+      voiceAvailable: typeof window !== 'undefined' && 'speechSynthesis' in window,
+      micOn: typeof micOn !== 'undefined' && Boolean(micOn),
+      earsReady: typeof CynEars !== 'undefined' && CynEars.ready(),
+      speechRecognition: typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+      aiSaved: ai.saved,
+      aiOn: ai.on,
+      aiPaused: ai.paused,
+      aiLabel: ai.label,
+      cloudKey: typeof apiKey !== 'undefined' && Boolean(apiKey)
+    });
+  }
+
   /* Fills the Planning GPS bar and opens Apple Maps. Voice can be blocked as a pop-up,
      so a blocked new tab falls back to this tab. */
   function openGps(address) {
@@ -45,11 +71,12 @@
     try { root.location.href=url; return true; } catch (_) { return false; }
   }
 
-  /* Runs before the other local commands, so GPS and the systems check work with any AI. */
+  /* Runs before the other local commands, so GPS, diagnostics and the systems check work with any AI. */
   const base=handleLocalCommand;
   handleLocalCommand=function(text) {
     const gps=CynSystems.gpsAddress(text);
     if (gps) return openGps(gps) ? `Opening GPS at ${gps}.` : `I could not open GPS at ${gps}. Tap Open GPS in Planning.`;
+    if (CynSystems.asksDiagnostics(text)) return diagnose();
     if (CynSystems.asksStatus(text)) return report();
     return base(text);
   };

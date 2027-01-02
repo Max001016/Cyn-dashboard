@@ -35,6 +35,44 @@
       && /\b(?:using|use|running|on|currently)\b/.test(text);
   }
 
+  /* Is he asking for a full check of all her parts? */
+  function asksDiagnostics(raw) {
+    const text=clean(raw).replace(/[.!?]+$/,'').toLowerCase();
+    if (!text) return false;
+    const patterns=[
+      /^(?:run|do|start|give me|show me|perform|take)(?: me)?(?: a| the| your)? (?:(?:full|quick|complete|self)[\s-]?)?diagnostics?(?: on (?:yourself|your systems?|the system))?(?: please)?$/,
+      /^(?:run|do|start|take)(?: me)?(?: a| the| your)? (?:full|quick|complete|self)[\s-]?check(?: on (?:yourself|your systems?))?(?: please)?$/,
+      /^diagnose (?:yourself|your systems?|the system)$/,
+      /^(?:self[\s-]?)?diagnostics?$/,
+      /^check yourself(?: for problems)?$/,
+      /^test your systems?(?: please)?$/
+    ];
+    return patterns.some(pattern => pattern.test(text));
+  }
+
+  /* Full check: storage, saved data, internet, offline copy, voice, mic, hearing,
+     on-device AI and cloud AI. Each line says OK or PROBLEM. */
+  function diagnose(info={}) {
+    const lines=[];
+    lines.push(info.storageOk ? 'Storage: OK. Settings can be saved.' : 'Storage: PROBLEM. Settings cannot be saved.');
+    lines.push(info.dataOk ? 'Saved data: OK.' : 'Saved data: PROBLEM. Saved lists and chats did not load.');
+    lines.push(info.online === false ? 'Internet: offline.' : 'Internet: online.');
+    lines.push(info.offlineReady ? 'Offline copy: OK. The browser can keep the app for offline use.' : 'Offline copy: PROBLEM. This browser cannot keep the app offline.');
+    lines.push(info.voiceOwn ? 'Voice: OK (her own voice).' : info.voiceAvailable ? 'Voice: OK (device voice).' : 'Voice: PROBLEM. No voice is available.');
+    lines.push(info.micOn ? 'Microphone: OK (mic is on).' : info.micApi ? 'Microphone: OK (mic is off).' : 'Microphone: PROBLEM. This browser gives no microphone.');
+    lines.push(info.earsReady ? "Hearing: OK (Cyn's hearing)." : info.speechRecognition ? "Hearing: OK (browser speech recognition, so Cyn's hearing is off)." : 'Hearing: PROBLEM. No hearing is available.');
+    const level=info.aiLabel ? ` Level: ${info.aiLabel}.` : '';
+    if (info.aiDownloading) lines.push(`On-device AI: downloading.${level}`);
+    else if (info.aiOn) lines.push(`On-device AI: OK (on).${level}`);
+    else if (info.aiPaused) lines.push(`On-device AI: PROBLEM. It stopped and needs Try Again.${level}`);
+    else if (info.aiSaved) lines.push(`On-device AI: off, but downloaded.${level}`);
+    else lines.push('On-device AI: off. Nothing downloaded.');
+    lines.push(info.cloudKey ? 'Cloud AI: OK (Gemini key saved).' : 'Cloud AI: off (no Gemini key). This is optional.');
+    const problems=lines.filter(line => line.includes('PROBLEM')).length;
+    const head=problems ? `Self diagnostics: ${problems} problem${problems === 1 ? '' : 's'} found.` : 'Self diagnostics: all checks OK.';
+    return [head,...lines.map(line => `- ${line}`)].join('\n');
+  }
+
   /* Plain, true lines from live values. Missing values mean off. */
   function describe(info={}) {
     const voice=info.voiceOwn ? 'Voice: on (her own voice).'
@@ -74,7 +112,7 @@
     });
   }
 
-  const api={gpsAddress,asksStatus,describe,report};
+  const api={gpsAddress,asksStatus,asksDiagnostics,diagnose,describe,report};
   if (typeof module !== 'undefined' && module.exports) module.exports=api;
   else root.CynSystems=api;
 })(typeof window !== 'undefined' ? window : globalThis);
