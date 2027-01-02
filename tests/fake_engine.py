@@ -23,6 +23,7 @@ export class Wllama {
   async createChatCompletion({messages,...options}) {
     window.lastAsk=options;
     window.lastMessages=messages;
-    return (async function*(){ for (const c of ['**Hello**',' from',' the model']) { await new Promise(r => setTimeout(r,window.generateDelay||20));yield {choices:[{delta:{content:c}}]}; } })();
+    const chunks=window.fakeReply||['**Hello**',' from',' the model'];
+    return (async function*(){ for (const c of chunks) { await new Promise(r => setTimeout(r,window.generateDelay||20));yield {choices:[{delta:{content:c}}]}; } })();
   }
 }"""

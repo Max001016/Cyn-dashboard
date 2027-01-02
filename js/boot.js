@@ -14,8 +14,11 @@
       CynVoice.render();
       CynEars.render();
     }
-    const repaired = repairWatchlist(state.watchlist);
-    if (JSON.stringify(repaired) !== JSON.stringify(state.watchlist)) { state.watchlist = repaired; saveState(); }
+    state.books = CynFiling.repairBooks(state.books);
+    // Old broken titles ("Title into my already have watched list") become the real title and stage.
+    // The older single-list repair runs first; it also fixes titles that already hold an add verb.
+    const repairedShows = CynFiling.repairShows(repairWatchlist(state.watchlist));
+    if (JSON.stringify(repairedShows) !== JSON.stringify(state.watchlist)) { state.watchlist = repairedShows; saveState(); }
     CynDevices.show();
     setUpBoxes();
     initUI();

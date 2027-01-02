@@ -32,9 +32,11 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 - `styles.css`: the original themes and layout, with phone/focus safeguards.
 - `js/data.js`: jarvis_* storage, validation, recoverable damaged data, backups/reset.
 - `js/commands.js`: ordered local commands, lists, book progress, memory and math.
+- `js/filing.js`: works out which book or show he means, which list or stage it goes in, and which page.
+  It also cleans up titles that older versions saved with the whole request in them.
 - `js/brain.js`: PR #1's offline memory parser and search functions.
-- `js/hud.js`: the line drawing behind each mode, drawn in code in the theme's colour. `BACKGROUND_STYLE` in `js/catalog.js`
-  switches back to the image files.
+- `js/hud.js`: the line drawing behind each mode, drawn in code in the theme's colour, with Absolute Solver
+  marks in the background of every mode. `BACKGROUND_STYLE` in `js/catalog.js` switches back to the image files.
 - `js/solver.js`: the Solver, its ring of keys and the instruments around it. Its size is `--solver-w` and `--solver-h` in styles.css.
 - `js/catalog.js`: mode metadata, original offline capability index and search.
 - `js/ai.js`: bounded chat history, API calls, single-request photos, offline fallback.
@@ -43,7 +45,8 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 - `js/devices.js`: the iPhone, iPad and Computer tabs. Each tab's layout is in styles.css and its AI choices are in js/device-ai.js.
 - `js/timer.js`: deadline-based rest timer, its alarm, and keeping the screen on while it runs (up to an hour).
 - `js/app.js`: lists, mode controls, her speaking voice and rendering.
-- `js/voice.js`: the microphone button: when to listen, when to send, and what the line below says.
+- `js/voice.js`: the microphone button: one tap turns it on and it stays on, resting while Cyn thinks or speaks,
+  until it is tapped off. It also decides when to send, and what the line below says.
 - `js/cyn-hearing.js`: Cyn's hearing: records, notices pauses, and has the words written down on the device.
   `js/hearing-worker.js` does the writing (Whisper base.en), `js/hearing.js` is its sound maths and the tidying of
   repeats and "two"/"too", `js/mic-tap.js` hands over the sound. Without the download the browser's own recognition is used.
@@ -98,9 +101,12 @@ it cannot analyze the image; reattach it to retry. Do not attach private images
 unless you want to send them to Google.
 
 Explicit list/timer/memory/math commands always run locally, even with a key.
-Successful AI replies can also add entries through the original ADD_WATCHLIST,
-ADD_TASK and ADD_MATERIAL tags. Tags are hidden, values trimmed, and actual additions
-shown in chat. These tags only add; they never delete or replace saved entries.
+Successful AI replies can also change the saved lists through tags: ADD_WATCHLIST and
+MOVE_WATCHLIST put a show in To Watch, Going to Watch or Have Watched; ADD_BOOK and
+BOOK_PAGE add a book or update its page and total; ADD_TASK and ADD_MATERIAL add an
+entry. Tags are hidden, titles and numbers are cleaned, and the actual saved result is
+shown in chat. A tag with an unclear stage does not guess: an existing show stays where
+it is. Tags never delete saved entries. The on-device AI uses the same tags.
 The action instruction stays separate from the offline fallback. Timer durations support seconds/minutes/hours up to one
 day and use an elapsed deadline after backgrounding. Browsers may suspend tabs or
 block sound; this is not a background alarm or safety-critical timer.
@@ -116,8 +122,10 @@ nothing sent anywhere. Commands, math, timers, the clock and exact memory matche
 still answered without it. When enabled, on-device text chat takes priority over a
 saved Gemini key. A failed local-model answer is never silently sent to Google.
 While it is off or downloading, a saved Gemini key handles open chat; photos always
-need that key. It is a small model: it gets facts wrong, and it cannot
-see photos or change lists.
+need that key. It is a small model: it gets facts wrong, and it cannot see photos.
+When a request may change a saved list, it gets the saved show and book titles and the
+tag rules, all on the device, so it can add or move shows and update book pages.
+Ordinary chat does not get those rules or titles.
 
 If the browser closes the page mid-answer, the AI stays off at the next visit until
 Try Again is pressed. Safari and the Home Screen app keep separate storage, so download

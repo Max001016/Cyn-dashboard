@@ -22,7 +22,8 @@ url=f'http://127.0.0.1:{server.server_port}/'
 errors=[]
 def open_as(browser,agent,size,touch):
   ctx=browser.new_context(viewport={'width':size[0],'height':size[1]},user_agent=agent,has_touch=touch,service_workers='block');open_boxes(ctx)
-  ctx.add_init_script(ROOMY+VOICES+(f"Object.defineProperty(navigator,'maxTouchPoints',{{get:()=>5}});" if touch else "Object.defineProperty(navigator,'maxTouchPoints',{get:()=>0});"))
+  # A fixed core count, so the several-cores checks give the same result on a small test machine.
+  ctx.add_init_script(ROOMY+VOICES+"Object.defineProperty(navigator,'hardwareConcurrency',{get:()=>8,configurable:true});"+(f"Object.defineProperty(navigator,'maxTouchPoints',{{get:()=>5}});" if touch else "Object.defineProperty(navigator,'maxTouchPoints',{get:()=>0});"))
   ctx.route('**/vendor/wllama/wllama.js',lambda r:r.fulfill(content_type='text/javascript',body=ENGINE))
   page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.goto(url)
   page.get_by_role('button',name='Base',exact=True).click()

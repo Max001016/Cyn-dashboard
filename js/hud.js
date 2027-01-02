@@ -28,6 +28,31 @@ const CynHud=(() => {
   const dial=(x,y,r,part) => path(ring(x,y,r),{o:0.25})+path(arc(x,y,r,-TAU/4,-TAU/4+TAU*part),{o:0.8,w:r*0.16})+path(spokes(x,y,r*1.16,r*1.28,24),{o:0.4})+words(x-r*0.42,y+4,`${Math.round(part*100)}%`,Math.max(9,r*0.3));
   const wave=(x,y,wide,tall,turns,jagged=false) => { let d='';for (let i=0;i<=160;i++) { const t=i/160,beat=jagged ? Math.exp(-(((t*turns)%1-0.5)**2)*120)*(Math.sin(t*turns*TAU*3)) : Math.sin(t*turns*TAU);d+=`${i ? 'L' : 'M'}${n(x+t*wide)} ${n(y+beat*tall)}`; } return d; };
   const callout=(x,y,dx,dy,text) => path(`M${n(x)} ${n(y)}l${dx} ${dy}h${dx > 0 ? 46 : -46}`,{o:0.7})+path(ring(x,y,5),{o:0.8})+words(dx > 0 ? x+dx+52 : x+dx-52-text.length*8.6,y+dy+4,text,10);
+  /* The Absolute Solver mark: three hooked arms around a hexagon, the same shape as on the ring. */
+  const solver=(x,y,size,turn=0,o=0.55) => {
+    const arm=[[-.065,-.24],[-.03,-.42],[-.032,-.6],[-.135,-.66],[0,-1],[.135,-.66],[.032,-.6],[.03,-.42],[.065,-.24]];
+    const rot=(px,py,a) => [n(x+size*(px*Math.cos(a)-py*Math.sin(a))),n(y+size*(px*Math.sin(a)+py*Math.cos(a)))];
+    let d='';
+    for (let i=0;i<3;i++) {
+      const a=turn+i*TAU/3, p=arm.map(([px,py]) => rot(px,py,a));
+      d+=`M${p[0][0]} ${p[0][1]}Q${p[1][0]} ${p[1][1]} ${p[2][0]} ${p[2][1]}L${p[3][0]} ${p[3][1]}L${p[4][0]} ${p[4][1]}L${p[5][0]} ${p[5][1]}L${p[6][0]} ${p[6][1]}Q${p[7][0]} ${p[7][1]} ${p[8][0]} ${p[8][1]}Z`;
+    }
+    return `<g class="solver-mark">${solid(d,o)+path(shape(x,y,size*0.3,6,turn),{o:Math.min(1,o+0.15),w:Math.max(1,size*0.055)})+solid(shape(x,y,size*0.2,6,turn),o)}</g>`;
+  };
+  /* Absolute Solver marks and hex nodes around every scene, behind its own drawing. */
+  const solverField=(W,H,x,y,r) => {
+    let marks=solver(x,y,r*1.5,0.2,0.13);
+    [[W*0.09,H*0.13],[W*0.9,H*0.17],[W*0.07,H*0.72],[W*0.92,H*0.83],[W*0.75,H*0.08],[W*0.23,H*0.91]].forEach(([a,b],i) => {
+      const size=Math.min(W,H)*(i%2 ? 0.038 : 0.052);
+      marks+=solver(a,b,size,i*0.45,0.5)+path(ring(a,b,size*1.4),{o:0.32,dash:i%2 ? '3 7' : '12 5'});
+    });
+    let hexes='';
+    for (let i=0;i<22;i++) {
+      const a=random(0,W),b=random(0,H),size=random(3.5,7);
+      hexes+=`<g transform="rotate(${n(random(0,60))} ${n(a)} ${n(b)})">${path(shape(a,b,size,6),{o:0.4})}</g>`;
+    }
+    return marks+hexes;
+  };
 
   /* Each scene: what stands still, and what turns around the middle. W and H are the window, r the size of the main drawing. */
   const SCENES={
@@ -100,7 +125,9 @@ const CynHud=(() => {
     const sheet=(inside,extra='') => `<svg viewBox="0 0 ${W} ${H}" ${extra}>${inside}</svg>`;
     if (!layer) { layer=document.createElement('div');layer.id='hud-art';stage.append(layer);stage.classList.add('has-hud'); }
     layer.dataset.scene=name;
-    layer.innerHTML=sheet(rim(W,H)+still)+(turning ? sheet(turning,`class="hud-turn" style="transform-origin:${n(x)}px ${n(y)}px"`) : '');
+    // Solver marks orbit with the turning layer, so the symbol appears in every mode.
+    const orbit=turning+solver(x-r*1.42,y,r*0.13,0.5,0.45)+solver(x+r*1.5,y-r*0.15,r*0.17,1.2,0.4);
+    layer.innerHTML=sheet(rim(W,H)+solverField(W,H,x,y,r)+still)+sheet(orbit,`class="hud-turn" style="transform-origin:${n(x)}px ${n(y)}px"`);
   }
   window.addEventListener('resize',() => { if (layer) show(layer.dataset.scene); });
   return {show,scenes:Object.keys(SCENES)};

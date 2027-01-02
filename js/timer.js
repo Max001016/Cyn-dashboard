@@ -28,6 +28,7 @@ function stopAlarm() {
 }
 function ringAlarm() {
   stopAlarm();
+  herTurn();
   const mine=alarm={chimes:[],startedAt:0};
   useSpeaker('timer',true);
   unlockSound();
@@ -56,18 +57,19 @@ function playChimes(mine) {
   if (!alarm.startedAt) waitForSound(alarm);
   else if (Date.now()-alarm.startedAt > 700) stopAlarm(); // not the tap that just let it ring
 },true));
-/* A phone that locks itself freezes this page, and then nothing can ring. */
+/* A phone that locks itself freezes this page, and then nothing can ring or listen. */
 let awake=null;
+const needsScreen=() => Boolean(restDeadline) && restDeadline-Date.now() <= 3600000 || micNeedsScreen();
 async function keepAwake() {
-  if (awake || !restDeadline || restDeadline-Date.now() > 3600000 || document.hidden) return;
+  if (awake || document.hidden || !needsScreen()) return;
   try {
     const lock=await navigator.wakeLock?.request('screen');
     if (!lock) return;
-    if (!restDeadline || awake) { lock.release();return; }
+    if (!needsScreen() || awake) { lock.release();return; }
     awake=lock;lock.addEventListener?.('release',() => { if (awake === lock) awake=null; });
   } catch (_) { /* not allowed, for example in low power mode */ }
 }
-function letSleep() { const lock=awake;awake=null;lock?.release().catch(() => {}); }
+function letSleep() { if (needsScreen()) return;const lock=awake;awake=null;lock?.release().catch(() => {}); }
 function updateRestTimer() {
   const remaining=Math.max(0,Math.ceil((restDeadline-Date.now())/1000));
   document.getElementById('timer-display').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');

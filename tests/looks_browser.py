@@ -46,6 +46,8 @@ try:
     for mode in MODES:
       button=page.get_by_role('button',name=mode,exact=True);button.click()
       drawings.add(page.locator('#hud-art').inner_html());shapes.add(button.evaluate("b=>{const s=getComputedStyle(b,'::before');return s.clipPath+s.borderRadius+s.backgroundSize}"))
+      # Solver marks stand behind every scene: one in the middle, six around it, and two that turn.
+      assert page.locator('#hud-art .solver-mark').count()>=9,(mode,page.locator('#hud-art .solver-mark').count())
       small=page.evaluate("[...document.querySelectorAll('header button,.card button')].filter(b=>b.offsetParent&&(b.offsetWidth<44||b.offsetHeight<44)).map(b=>b.textContent)");assert not small,(mode,small)
       assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),mode
     assert len(drawings)==len(shapes)==len(MODES),(len(drawings),len(shapes))
