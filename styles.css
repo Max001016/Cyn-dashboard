@@ -685,14 +685,22 @@ select option { background: #100e0c; color: #f5f0ea; }
 #bg-media-stage.has-hud { opacity: 0.75; }
 body[data-device="iphone"] #bg-media-stage.has-hud { opacity: 0.95; }
 #bg-media-stage.has-hud > :is(img, .bg-fallback-sigil) { display: none; }
-#hud-art, #hud-art > * { position: absolute; inset: 0; }
+#hud-art, #hud-art > svg:first-child { position: absolute; inset: 0; }
 #hud-art svg { display: block; width: 100%; height: 100%; }
+#hud-art .hud-turn { position: absolute; }
+/* Takes the corner Solver's full size, so the drawing knows what to keep clear. */
+.hud-corner { position: absolute; visibility: hidden; width: var(--solver-w); height: var(--solver-h); }
 #hud-art .hud-turn { animation: sigilSpin 120s linear infinite; }
 body[data-device="iphone"] #hud-art .hud-turn, body.night-mode #hud-art .hud-turn { animation: none; }
 @media (prefers-reduced-motion: reduce) { #hud-art .hud-turn { animation: none; } }
 /* Nothing blurs what is behind it now: the drawing shows through, and the phone has far less to redraw. */
 header, .card { backdrop-filter: none; }
-body.night-mode[data-device] #bg-media-stage.has-hud { opacity: 0.10; }
+/* The chat's card is clearer where messages go, so the Solver behind them can be seen. Messages keep their own dark backing,
+   and the title, the text box and the status lines keep the full card. */
+main > .card:first-child { --clear: color-mix(in srgb, var(--panel) 42%, transparent); background: linear-gradient(var(--panel) 52px, var(--clear) 92px, var(--clear) calc(100% - 150px), var(--panel) calc(100% - 112px)); }
+body[data-device="iphone"] main > .card:first-child { background: linear-gradient(var(--panel) 52px, var(--clear) 92px, var(--clear) calc(100% - var(--solver-h) - 104px), var(--panel) calc(100% - var(--solver-h) - 66px)); }
+/* Night: low light, but the sign is still there. */
+body.night-mode[data-device] #bg-media-stage.has-hud { opacity: 0.62; }
 
 /* The Solver and its instruments. The sizes here are all js/solver.js needs; it fits everything inside. */
 body { --solver-w: clamp(300px, 30vw, 460px); --solver-h: min(calc(var(--solver-w) * 0.82), 42dvh); }
@@ -700,8 +708,12 @@ body[data-device="ipad"] { --solver-w: clamp(300px, 43vw, 360px); --solver-h: mi
 @media (max-width: 699px) { body, body[data-device="ipad"] { --solver-w: 200px; --solver-h: clamp(128px, 19.5dvh, 166px); } }
 body[data-device="iphone"] { --solver-w: 200px; --solver-h: clamp(128px, 19.5dvh, 166px); }
 body[data-device] #solver-ring { width: var(--solver-w); height: var(--solver-h); background: none; }
+/* js/solver.js sets --fit-w and --fit-h when a long side panel leaves less room than that. */
+@media (min-width: 700px) { body:not([data-device="iphone"]) #solver-ring { width: min(var(--solver-w), var(--fit-w, 100vw)); height: min(var(--solver-h), var(--fit-h, 100vh)); } }
 #solver-ring.aside[data-mode="idle"] { opacity: 0.28; }
 body.night-mode #solver-ring.aside[data-mode="idle"] { opacity: 0.22; }
+/* No room at all: it goes behind the panel, so the panel's words stay clean. */
+#solver-ring.under[data-mode] { z-index: 1; }
 @media (max-width: 699px) { main { padding-bottom: calc(var(--solver-h) + 26px + env(safe-area-inset-bottom)); } }
 @media (min-width: 700px) { main { padding-bottom: 12px; } main > .card:last-child { margin-bottom: calc(var(--solver-h) + 8px); } }
 body[data-device="iphone"] #chat-box { min-height: 150px; height: clamp(150px, calc(100dvh - 366px - var(--solver-h)), 60dvh); }

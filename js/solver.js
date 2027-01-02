@@ -5,7 +5,7 @@
    numbers and arcs. They drift while idle, jump left when he talks, and follow her voice when she talks. */
 const SolverRing=(() => {
   const TAU=Math.PI*2, OCTAVES=4, WHITES=OCTAVES*7, BLACK_AFTER=[0,1,3,4,5]; // C D F G A
-  const ROWS=10, ROW_H=12, IDLE_FRAME_MS=50, HOLD_MS=700, TYPING_MS=900, WORD_MS=1200;
+  const ROWS=10, ROW_H=12, IDLE_FRAME_MS=50, HOLD_MS=700, TYPING_MS=900, WORD_MS=1200, SMALL=236, LEAST=150;
   const canvas=document.getElementById('solver-ring'),ctx=canvas.getContext('2d');
   const calm=window.matchMedia('(prefers-reduced-motion: reduce)');
   const random=(low,high) => low+Math.random()*(high-low), clamp=value => Math.max(0,Math.min(1,value));
@@ -49,7 +49,7 @@ const SolverRing=(() => {
   }
   /* Where everything goes. A phone gets a narrow column of instruments; a bigger screen has them all around. */
   function arrange() {
-    if (height < 200) {
+    if (height < SMALL) {
       size=Math.min(height-4,width-62);
       const edge=width-size-4, tall=height-24;
       place={x:width-size/2-2,y:height/2,top:{x:2,y:2,w:edge+14,h:11},side:{x:2,y:20,w:9,h:tall},screen:{x:17,y:22,w:edge-19,h:tall*0.46},bars:{x:17,y:height-4,w:edge-19,h:tall*0.38,count:4}};
@@ -273,11 +273,21 @@ const SolverRing=(() => {
   new ResizeObserver(refresh).observe(canvas);
   new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['class','style','data-theme']});
   document.getElementById('chat-input').addEventListener('input',typed);
-  // It fades back while he scrolls, and whenever a long side panel reaches under it, so it never hides a button.
-  const panel=document.querySelector('main > .card:last-child');
+  // Next to the chat, a long side panel makes it smaller, down to LEAST; with less room than that it goes behind the panel.
+  // On a phone it fades back while he scrolls or the panel reaches under it. Either way it never hides a button or a word.
+  const panel=document.querySelector('main > .card:last-child'),chatCard=document.querySelector('main > .card:first-child');
+  let fitted=0;
+  function fit(room) {
+    if (room === fitted) return;
+    fitted=room;
+    for (const [name,value] of [['--fit-h',room],['--fit-w',room < SMALL ? room+100 : room*1.25]]) room ? canvas.style.setProperty(name,`${Math.round(value)}px`) : canvas.style.removeProperty(name);
+  }
   function makeRoom() {
-    const ours=canvas.getBoundingClientRect(),theirs=panel.getBoundingClientRect();
-    canvas.classList.toggle('aside',window.scrollY > 60 || theirs.bottom > ours.top+4 && theirs.top < ours.bottom && theirs.right > ours.left);
+    const theirs=panel.getBoundingClientRect(),beside=document.body.dataset.device !== 'iphone' && theirs.top < chatCard.getBoundingClientRect().bottom && theirs.left > 300;
+    const room=Math.floor(window.innerHeight-Math.max(0,theirs.bottom)-16);
+    fit(beside ? Math.max(LEAST,Math.min(room,600)) : 0);
+    const ours=canvas.getBoundingClientRect(),touching=theirs.bottom > ours.top+4 && theirs.top < ours.bottom && theirs.right > ours.left;
+    canvas.classList.toggle('under',beside && touching);canvas.classList.toggle('aside',!beside && (window.scrollY > 60 || touching));
   }
   window.addEventListener('scroll',makeRoom,{passive:true});window.addEventListener('resize',makeRoom);new ResizeObserver(makeRoom).observe(panel);
   window.addEventListener('load',() => { refresh();requestAnimationFrame(frame); },{once:true});

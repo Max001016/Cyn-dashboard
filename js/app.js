@@ -53,7 +53,6 @@
       state.mode = mode;
       CynMoods.modeChosen(mode);
       applyTheme();
-      updateModeBackground(mode);
       document.getElementById('mode-title').textContent = MODE_TITLES[mode] || 'Base Mode';
 
       const buttons = document.querySelectorAll('#mode-bar button');
@@ -68,6 +67,7 @@
       document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
       const targetPanel = document.getElementById('panel-' + mode);
       if (targetPanel) targetPanel.classList.add('active');
+      updateModeBackground(mode); // last: it measures the page as this mode leaves it
     }
 
     function toggleAutoMode() {

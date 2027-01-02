@@ -1,5 +1,5 @@
 """How it looks: theme colours, each mode's buttons and drawing, and the Solver's instruments."""
-import re,threading
+import base64,re,threading
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 class Quiet(SimpleHTTPRequestHandler):
@@ -18,6 +18,23 @@ def readable(colors,night):
   pairs={name:contrast(rgb(colors[name]),card) for name in ('text','muted','accent-text')}
   pairs['chosen button']=contrast(rgb(colors['night-text']),rgb(colors['night-face'])) if night else contrast(rgb(colors['on-accent']),rgb(colors['accent']))
   return pairs
+# The page without its words, mascot or corner Solver; then how each word's colour reads on the brightest tenth of what is behind it.
+BARE='*{animation:none!important} main *{color:transparent!important;text-shadow:none!important} main :is(input,select)::placeholder{color:transparent!important} #solver-ring,#sprite-stage{visibility:hidden!important}'
+MEASURE="""async([shot,sign])=>{
+  const image=await createImageBitmap(await (await fetch('data:image/png;base64,'+shot)).blob()),sheet=new OffscreenCanvas(image.width,image.height),pen=sheet.getContext('2d');pen.drawImage(image,0,0);
+  const light=c=>[0.2126,0.7152,0.0722].reduce((sum,part,i)=>sum+part*(c[i]/255<=0.04045?c[i]/255/12.92:((c[i]/255+0.055)/1.055)**2.4),0),ratio=(a,b)=>(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+  const spots=(x,y,w,h)=>{const d=pen.getImageData(x,y,Math.max(1,w),Math.max(1,h)).data,all=[];for(let i=0;i<d.length;i+=4)all.push(light(d.subarray(i,i+3)));return all.sort((a,b)=>a-b)};
+  const words=[],walk=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);
+  for(let node;node=walk.nextNode();){
+    const text=node.data.trim(),holder=node.parentElement;if(!text||!holder.checkVisibility()||holder.closest('button,select,option'))continue;
+    const range=document.createRange();range.selectNodeContents(node);const b=range.getBoundingClientRect();
+    if(b.width<4||b.top<0||b.bottom>innerHeight||!holder.contains(document.elementFromPoint(b.x+b.width/2,b.y+3))||!holder.contains(document.elementFromPoint(b.x+b.width/2,b.bottom-3)))continue; // scrolled out of its list
+    const all=spots(b.x,b.y,b.width,b.height),c=getComputedStyle(holder).color.match(/[\\d.]+/g).map(Number);
+    words.push([ratio(light(c),all[Math.floor(all.length*0.9)]),text.slice(0,40)]);
+  }
+  const heart=spots(sign[0]-sign[2]*0.03,sign[1]-sign[2]*0.03,sign[2]*0.06,sign[2]*0.06),all=spots(sign[0]-sign[2]*0.5,sign[1]-sign[2]*0.3,sign[2],sign[2]*0.6);
+  return {words,sign:ratio(heart[Math.floor(heart.length/2)],all[Math.floor(all.length*0.2)])};
+}"""
 gauges='SolverRing.look().gauges'
 try:
   with sync_playwright() as pw:
@@ -49,6 +66,18 @@ try:
       small=page.evaluate("[...document.querySelectorAll('header button,.card button')].filter(b=>b.offsetParent&&(b.offsetWidth<44||b.offsetHeight<44)).map(b=>b.textContent)");assert not small,(mode,small)
       assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),mode
     assert len(drawings)==len(shapes)==len(MODES),(len(drawings),len(shapes))
+    # The Solver's sign is in every mode's drawing, behind the chat and clearly visible through its card, and every word on the page still reads.
+    lowest=99
+    for width,height,tab in ((390,844,'iPhone'),(820,1180,'iPad'),(1180,820,'iPad'),(1440,900,'Computer')):
+      page=open_page(width=width,height=height,tab=tab)
+      for mode in MODES:
+        page.get_by_role('button',name=mode,exact=True).click();page.evaluate('scrollTo(0,0)');page.wait_for_timeout(400)
+        sign=page.locator('#hud-art .sign').evaluate_all("all=>all.map(e=>e.getBoundingClientRect()).sort((a,b)=>b.width-a.width).map(b=>[b.x+b.width/2,b.y+b.height/2,b.width])[0]")
+        chat=page.locator('#chat-box').bounding_box();where=(mode,tab,width)
+        assert sign[2]>100 and chat['x']<sign[0]<chat['x']+chat['width'] and chat['y']<sign[1]<chat['y']+chat['height'],(where,sign,chat)
+        found=page.evaluate(MEASURE,[base64.b64encode(page.screenshot(style=BARE)).decode(),sign]);assert found['sign']>(1.25 if mode=='Night' else 1.7),(where,found['sign'])
+        lowest=min(lowest,min(found['words'])[0]);assert found['words'] and min(found['words'])[0]>=4.5,(where,min(found['words']))
+      page.context.close()
     # Saved at night in Engineering: every button is dark.
     page=open_page('2027-01-01T23:00:00-05:00');page.get_by_role('button',name='Engineering',exact=True).click()
     faces=page.evaluate("[...document.querySelectorAll('header button,.card button')].map(b=>getComputedStyle(b).getPropertyValue('--face').trim())")
@@ -58,5 +87,6 @@ try:
     assert all(0<=value<=1 for value in after) and sum(abs(a-b)>0.02 for a,b in zip(before,after))>6,(before,after)
     page=open_page(reduced_motion='reduce');page.wait_for_timeout(600);assert set(page.evaluate(gauges))=={0.5}
     browser.close();assert not errors,errors
+  print(f'Least readable words over the drawings: {lowest:.1f} to 1 (4.5 needed)')
   print('PASS: six themes readable day and night and kept, seven different modes, instruments move; 0 page errors')
 finally: server.shutdown()

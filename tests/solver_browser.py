@@ -33,6 +33,18 @@ try:
         clear=box['x']+box['width']<=ring['x']+6 or box['y']+box['height']<=ring['y']+6 or box['y']>=height
         assert clear,(control,size,box,ring)
       ctx.close()
+    # A long side panel: it shrinks to what is left, and with nothing left it goes behind the panel. It never lies over words.
+    ctx,page=open_page(1180,820,'iPad');page.get_by_role('button',name='Library',exact=True).click();page.wait_for_timeout(300)
+    full=page.locator('#solver-ring').bounding_box()['height']
+    for extra,behind in ((260,False),(520,True)):
+      page.evaluate("h=>{const box=document.getElementById('filler')||document.getElementById('panel-library').appendChild(Object.assign(document.createElement('div'),{id:'filler'}));box.style.height=h+'px'}",extra);page.wait_for_timeout(300)
+      ring=page.locator('#solver-ring').bounding_box();panel=page.locator('main > .card').last.bounding_box()
+      layer=page.evaluate("Number(getComputedStyle(document.getElementById('solver-ring')).zIndex)")
+      assert 140<ring['height']<full,(extra,ring,full)
+      if behind: assert layer<2,('behind the panel',layer)
+      else: assert ring['y']>=panel['y']+panel['height'] and layer>2,('below the panel',ring,panel,layer)
+    page.evaluate("document.getElementById('filler').remove()");page.wait_for_timeout(300);assert page.locator('#solver-ring').bounding_box()['height']==full,'full size again'
+    ctx.close()
     ctx,page=open_page(390,745,'iPhone')
     first=page.evaluate(look);page.wait_for_timeout(700);later=page.evaluate(look)
     assert first['mode']==later['mode']=='idle' and 0.1<later['angle']-first['angle']<1,'it turns slowly by itself'
