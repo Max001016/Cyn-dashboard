@@ -48,7 +48,7 @@ test('repairs the two broken books he has, and leaves good ones alone',() => {
   assert.deepEqual(repairBooks(broken),[{title:'The Alchemist',page:20,total:0}]);
   const good=[{title:'On My Way to the Books',page:3,total:0},{title:'dune',page:30,total:0}];assert.deepEqual(repairBooks(good),good);
 });
-test('repairs broken show titles and their stage, and leaves good ones alone',() => {
+test('repairs broken show titles and their stage, and leaves good ones alone', () => {
   const broken=[{title:'Spider-Man: Brand New Day into my already have watched list',stage:'To Watch'},{title:'Dune to my going to watch list',stage:'To Watch'}];
   assert.deepEqual(repairShows(broken),[{title:'Spider-Man: Brand New Day',stage:'Have Watched'},{title:'Dune',stage:'Going to Watch'}]);
   const good=[{title:'Back to the Future',stage:'To Watch'},{title:'The Iron Giant',stage:'Have Watched'}];assert.deepEqual(repairShows(good),good);
