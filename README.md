@@ -40,8 +40,12 @@ There is no TypeScript project; lint checks JavaScript syntax and entrypoint ass
 - `js/devices.js`: the iPhone, iPad and Computer tabs. Each tab's layout is in styles.css and its AI choices are in js/device-ai.js.
 - `js/timer.js`: deadline-based rest timer, its alarm, and keeping the screen on while it runs (up to an hour).
 - `js/app.js`: lists, mode controls, her speaking voice and rendering.
-- `js/voice.js`: the microphone.
-- `js/cyn-voice.js`: Cyn's own voice: the download button, playing it, and falling back to the device's voice.
+- `js/voice.js`: the microphone button: when to listen, when to send, and what the line below says.
+- `js/cyn-hearing.js`: Cyn's hearing: records, notices pauses, and has the words written down on the device.
+  `js/hearing-worker.js` does the writing (Whisper base.en), `js/hearing.js` is its sound maths and the tidying of
+  repeats and "two"/"too", `js/mic-tap.js` hands over the sound. Without the download the browser's own recognition is used.
+- `js/cyn-voice.js`: Cyn's own voice: playing it, and falling back to the device's voice.
+  `js/download-box.js` is the download button that her voice and her hearing share.
   `js/voice-worker.js` makes the sound, `js/say.js` turns text into sounds, `js/robot-voice.js` is the robot effect
   (its settings are in one line at the top). `vendor/voice/` holds the engine, word list and credits.
 - `js/mascot.js`: original Cyn sprite movement and interaction.

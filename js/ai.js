@@ -99,6 +99,7 @@ function lastQuestion() {
   return state.chats.filter(message => message.role === 'user').slice(-6).reverse().find(message => !CynLookup.lookupRequest(message.text))?.text;
 }
 async function sendMessage() {
+  if (!sending && sendAfterWriting()) { unlockSound();unlockVoice();return; }
   const input=document.getElementById('chat-input'),text=input.value.trim();
   if (!text || sending) return;
   sending=true;

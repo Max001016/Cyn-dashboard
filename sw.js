@@ -2,9 +2,9 @@
    Pages and scripts: newest version when online, saved copy when offline.
    Images: saved copy first. If you replace an image but keep its name, bump VERSION. */
 const PREFIX = 'cyn-dashboard-';
-const VERSION = 'v15';
+const VERSION = 'v16';
 const CACHE = PREFIX + VERSION;
-const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/persona.js', 'js/moods.js', 'js/devices.js', 'js/device-ai.js', 'js/lookup.js', 'js/ai.js', 'js/solver.js', 'js/cyn-voice.js', 'js/voice-worker.js', 'js/say.js', 'js/robot-voice.js', 'js/app.js', 'js/voice.js', 'js/mascot.js', 'js/boot.js'];
+const SHELL = ['./', 'index.html', 'styles.css', 'js/brain.js', 'js/data.js', 'js/catalog.js', 'js/commands.js', 'js/timer.js', 'js/persona.js', 'js/moods.js', 'js/devices.js', 'js/device-ai.js', 'js/lookup.js', 'js/ai.js', 'js/solver.js', 'js/download-box.js', 'js/cyn-voice.js', 'js/voice-worker.js', 'js/say.js', 'js/robot-voice.js', 'js/hearing.js', 'js/cyn-hearing.js', 'js/hearing-worker.js', 'js/mic-tap.js', 'js/app.js', 'js/voice.js', 'js/mascot.js', 'js/boot.js'];
 const NETWORK_WAIT_MS = 4000;
 
 self.addEventListener('install', (event) => {
@@ -68,8 +68,8 @@ async function withCores(response) {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
-/* The engines for the on-device AI and her voice: big and never edited, so a saved copy always wins.
-   js/device-ai.js and js/cyn-voice.js save them in their own caches when he downloads those. */
+/* The engines for the on-device AI and her voice and hearing: big and never edited, so a saved copy always wins.
+   js/device-ai.js and js/download-box.js save them in their own caches when he downloads those. */
 async function engineFirst(request) {
   return await caches.match(request.url) || fetch(request);
 }
