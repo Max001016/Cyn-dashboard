@@ -8,6 +8,7 @@
   <title>Cyn // Cybernetic OS</title>
 
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="camera.css" />
 </head>
 <body class="theme-drone">
   <div id="bg-media-stage" aria-hidden="true">
@@ -75,6 +76,8 @@
     <section class="card">
       <!-- Base -->
       <div id="panel-base" class="mode-panel active">
+        <details class="device-ai-panel fold core-fold" id="core-box" data-box="core">
+        <summary><h4>Core</h4><span class="fold-brief">Settings</span></summary>
         <h3>Base Mode // Core</h3>
         <p style="color:var(--muted); font-size:0.88rem;">Describe a problem, ask a question, or say what you want to save—it matches your intent, suggests next steps, and updates lists directly.</p>
         <details class="device-ai-panel fold" data-box="key">
@@ -130,6 +133,16 @@
         <summary><h4>Attach photo or sketch</h4></summary>
         <input id="photo-input" aria-label="Attach photo or sketch" type="file" accept="image/*" capture="environment" onchange="handlePhoto(event)" />
         </details>
+        </details>
+
+        <div id="camera-stage" class="camera-stage">
+          <video id="camera-feed" playsinline muted autoplay aria-label="Live camera feed"></video>
+          <div id="camera-msg" class="camera-msg">Camera is off. Tap Start Camera for the live feed.</div>
+          <div class="camera-bar">
+            <button id="camera-toggle" type="button" onclick="CynCamera.toggle()">Start Camera</button>
+            <button id="camera-flip" type="button" onclick="CynCamera.flip()" hidden>Flip Camera</button>
+          </div>
+        </div>
       </div>
 
       <!-- Night -->
@@ -259,6 +272,7 @@
   <script src="js/ai.js"></script>
   <script src="js/solver.js"></script>
   <script src="js/download-box.js"></script>
+  <script src="js/camera.js"></script>
   <script src="js/cyn-voice.js"></script>
   <script src="js/hearing.js"></script>
   <script src="js/cyn-hearing.js"></script>
