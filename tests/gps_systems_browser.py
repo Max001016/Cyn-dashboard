@@ -31,7 +31,7 @@ try:
       assert part in reply,(part,reply)
     # Simulate her voice, hearing, mic and Genius on-device AI being ready.
     page.evaluate("""()=>{CynVoice.ready=()=>true;CynVoice.speak=()=>{};CynEars.ready=()=>true;micOn=true;apiKey='fixture';
-      DeviceAI.status=()=>({saved:true,label:'Genius',paused:false,downloading:false,on:true});}""")
+      localStorage.setItem('jarvis_device_ai','genius');DeviceAI.ready=()=>true;}""")
     for asked in ['what AI level are you using','is your hearing on','is on device AI on']:
       reply=ask(asked)
       for part in ['Voice: on (her own voice)','Mic: on',"Hearing: on (Cyn's hearing)",'On-device AI: on. Level: Genius.','Cloud AI: Gemini key saved']:
